@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sampleStaticQris } from "@/test/qris-fixture";
 import { validBillPayload } from "./fixtures";
 import { claimPaymentSchema, createBillSchema } from "./schemas";
 
@@ -25,8 +26,11 @@ describe("createBillSchema", () => {
     payload.payment = { methodLabel: "BCA", accountNumber: "", accountName: "" };
     expect(issues(payload)).toContainEqual(expect.stringContaining("unggah QRIS"));
 
-    payload.payment = { qrisPayload: "00020101021126570011ID.DANA.WWW" };
+    payload.payment = { qrisPayload: sampleStaticQris() };
     expect(issues(payload)).toEqual([]);
+
+    payload.payment = { qrisPayload: sampleStaticQris().slice(0, -1) + "0" };
+    expect(issues(payload)).toContainEqual("Kode QRIS tidak valid atau checksum-nya rusak.");
   });
 
   it("rejects fractional rupiah, dangling references, and foreign upload keys", () => {
