@@ -5,16 +5,89 @@ import {
   varchar,
   text,
   integer,
+  boolean,
   timestamp,
   index,
   uniqueIndex,
+  check,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 
 export const adjustmentTypeEnum = pgEnum("adjustment_type", ["FEE", "DISCOUNT"]);
 export const allocationMethodEnum = pgEnum("allocation_method", ["PROPORTIONAL", "EQUAL"]);
 export const paymentStatusEnum = pgEnum("payment_status", ["UNPAID", "PENDING", "PAID"]);
 export const itemConfidenceEnum = pgEnum("item_confidence", ["HIGH", "LOW"]);
+export const reminderToneEnum = pgEnum("reminder_tone", ["formal", "santai", "bercanda"]);
+export const paymentMethodTypeEnum = pgEnum("payment_method_type", ["BANK", "EWALLET", "QRIS"]);
+
+// ---------------------------------------------------------------------------
+// Better Auth core tables. Property names are the field names Better Auth asks the
+// Drizzle adapter for; column names stay snake_case like the rest of the schema.
+// ---------------------------------------------------------------------------
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  /** Default tone for "Ingatkan via WA"; Better Auth leaves it to the column default. */
+  reminderTone: reminderToneEnum("reminder_tone").notNull().default("santai"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [index("session_user_id_idx").on(table.userId)]
+);
+
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("account_user_id_idx").on(table.userId)]
+);
+
+export const verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("verification_identifier_idx").on(table.identifier)]
+);
 
 export const bills = pgTable(
   "bills",
@@ -32,10 +105,15 @@ export const bills = pgTable(
     qrisImageKey: text("qris_image_key"),
     receiptGrandTotal: integer("receipt_grand_total").notNull().default(0),
     computedTotal: integer("computed_total").notNull().default(0),
+    /** Owner for the dashboard; null for bills made before login existed. Manage links keep working. */
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   },
-  (table) => [uniqueIndex("bills_slug_idx").on(table.slug)]
+  (table) => [
+    uniqueIndex("bills_slug_idx").on(table.slug),
+    index("bills_user_created_idx").on(table.userId, table.createdAt),
+  ]
 );
 
 export const billItems = pgTable(
@@ -109,7 +187,81 @@ export const itemAssignments = pgTable(
   ]
 );
 
-export const billsRelations = relations(bills, ({ many }) => ({
+/** Transfer destinations a host saved once; the default one pre-fills step 3 of a new bill. */
+export const savedPaymentMethods = pgTable(
+  "saved_payment_methods",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    type: paymentMethodTypeEnum("type").notNull(),
+    /** Bank or e-wallet name, or the merchant name read from a QRIS. */
+    label: varchar("label", { length: 64 }).notNull(),
+    accountNumber: varchar("account_number", { length: 64 }),
+    accountName: varchar("account_name", { length: 120 }),
+    /** QRIS only. The image is not kept: R2 deletes uploads after 30 days, the payload redraws the QR. */
+    qrisPayload: text("qris_payload"),
+    isDefault: boolean("is_default").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("saved_payment_methods_user_idx").on(table.userId, table.createdAt),
+    uniqueIndex("saved_payment_methods_one_default_idx")
+      .on(table.userId)
+      .where(sql`${table.isDefault}`),
+    check(
+      "saved_payment_methods_fields_check",
+      sql`(${table.type} = 'QRIS' AND ${table.qrisPayload} IS NOT NULL) OR (${table.type} <> 'QRIS' AND ${table.accountNumber} IS NOT NULL AND ${table.accountName} IS NOT NULL)`
+    ),
+  ]
+);
+
+/** Friends who often eat together; one tap adds them all as participants in step 3. */
+export const savedGroups = pgTable(
+  "saved_groups",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 80 }).notNull(),
+    members: text("members").array().notNull().default(sql`'{}'::text[]`),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("saved_groups_user_idx").on(table.userId, table.createdAt)]
+);
+
+/** One row per successful AI scan, counted against the monthly free quota. */
+export const receiptScans = pgTable(
+  "receipt_scans",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("receipt_scans_user_created_idx").on(table.userId, table.createdAt)]
+);
+
+export const userRelations = relations(user, ({ many }) => ({
+  sessions: many(session),
+  accounts: many(account),
+  bills: many(bills),
+}));
+
+export const sessionRelations = relations(session, ({ one }) => ({
+  user: one(user, { fields: [session.userId], references: [user.id] }),
+}));
+
+export const accountRelations = relations(account, ({ one }) => ({
+  user: one(user, { fields: [account.userId], references: [user.id] }),
+}));
+
+export const billsRelations = relations(bills, ({ one, many }) => ({
+  owner: one(user, { fields: [bills.userId], references: [user.id] }),
   items: many(billItems),
   adjustments: many(billAdjustments),
   participants: many(participants),

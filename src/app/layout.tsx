@@ -24,8 +24,7 @@ export const metadata: Metadata = {
     default: "BagiStruk: patungan dari foto struk",
     template: "%s · BagiStruk",
   },
-  description:
-    "Foto struk restoran atau screenshot GoFood, GrabFood, ShopeeFood, bagi per menu ke teman, lalu kirim link tagihan lewat WhatsApp.",
+  description: "Foto struk restoran atau screenshot GoFood, GrabFood, ShopeeFood, bagi per menu ke teman, lalu kirim link tagihan lewat WhatsApp.",
   applicationName: "BagiStruk",
 };
 
@@ -39,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${jakarta.variable} ${jetbrains.variable} antialiased`}>
       <body className="min-h-dvh">
-        <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col bg-canvas md:border-x-2 md:border-ink">
+        <div className="mx-auto flex min-h-dvh w-full max-w-110 flex-col bg-canvas md:border-x-2 md:border-ink">
           <ToastProvider>{children}</ToastProvider>
         </div>
       </body>
