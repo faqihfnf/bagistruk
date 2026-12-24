@@ -15,6 +15,20 @@
       "service": "bagistruk"
     }
   ],
+  // Per-IP limits for paid calls; numbers mirror RATE_LIMITS in src/server/rate-limit.ts
+  // (rate-limit.test.ts fails if they drift). namespace_id must be unique in the account.
+  "ratelimits": [
+    {
+      "name": "RECEIPT_PARSE_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 5, "period": 60 }
+    },
+    {
+      "name": "UPLOAD_RATE_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ],
   "observability": {
     "enabled": true
   }

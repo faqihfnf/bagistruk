@@ -8,6 +8,7 @@ export type ApiErrorCode =
   | "NOT_FOUND"
   | "CONFLICT"
   | "GONE"
+  | "RATE_LIMITED"
   | "AI_UNAVAILABLE"
   | "AI_UNREADABLE"
   | "INTERNAL";
@@ -19,19 +20,31 @@ export interface ApiErrorBody {
 export class HttpError extends Error {
   readonly status: number;
   readonly code: ApiErrorCode;
+  /** Extra response headers, such as Retry-After on a 429. */
+  readonly headers: Record<string, string>;
 
-  constructor(status: number, code: ApiErrorCode, message: string, options?: { cause?: unknown }) {
-    super(message, options);
+  constructor(
+    status: number,
+    code: ApiErrorCode,
+    message: string,
+    options?: { cause?: unknown; headers?: Record<string, string> }
+  ) {
+    super(message, options?.cause === undefined ? undefined : { cause: options.cause });
     this.name = "HttpError";
     this.status = status;
     this.code = code;
+    this.headers = options?.headers ?? {};
   }
 }
 
-export function jsonError(status: number, body: ApiErrorBody["error"]): Response {
+export function jsonError(
+  status: number,
+  body: ApiErrorBody["error"],
+  headers: Record<string, string> = {}
+): Response {
   return Response.json({ error: body } satisfies ApiErrorBody, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: { ...headers, "Cache-Control": "no-store" },
   });
 }
 
@@ -48,7 +61,7 @@ export function toErrorResponse(error: unknown, context: string): Response {
     return jsonError(503, { code: "ENV_MISSING", message: error.message, missing: error.missing });
   }
   if (error instanceof HttpError) {
-    return jsonError(error.status, { code: error.code, message: error.message });
+    return jsonError(error.status, { code: error.code, message: error.message }, error.headers);
   }
   if (error instanceof ZodError) {
     return jsonError(400, { code: "INVALID_INPUT", message: describeZodIssue(error) });
