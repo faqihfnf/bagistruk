@@ -103,3 +103,36 @@ export function isValidQrisPayload(payload: string): boolean {
     throw error;
   }
 }
+
+/** EMVCo caps the transaction amount field (tag 54) at 13 characters. */
+const MAX_AMOUNT_DIGITS = 13;
+
+/**
+ * Turns a static QRIS into a dynamic one for a fixed Rupiah amount: point of initiation
+ * becomes "12", tag 54 carries the amount (inserted in ascending tag order), and the CRC is
+ * recomputed. Throws QrisFormatError when the payload is not a valid QRIS or the amount is
+ * not a positive integer, so callers can fall back to the original QR.
+ */
+export function toDynamicQris(payload: string, amount: number): string {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    throw new QrisFormatError("Nominal QRIS harus bilangan bulat lebih dari 0.");
+  }
+  const amountText = String(amount);
+  if (amountText.length > MAX_AMOUNT_DIGITS) {
+    throw new QrisFormatError("Nominal terlalu besar untuk QRIS.");
+  }
+
+  const trimmed = payload.trim();
+  inspectQris(trimmed);
+
+  const fields = parseTlv(trimmed).filter((field) => field.tag !== "63" && field.tag !== "54");
+  const initiation = fields.find((field) => field.tag === "01");
+  if (initiation) initiation.value = "12";
+  else fields.splice(1, 0, { tag: "01", value: "12" });
+
+  const insertAt = fields.findIndex((field) => Number(field.tag) > 54);
+  fields.splice(insertAt === -1 ? fields.length : insertAt, 0, { tag: "54", value: amountText });
+
+  const body = `${serializeTlv(fields)}6304`;
+  return `${body}${formatCrc(body)}`;
+}
