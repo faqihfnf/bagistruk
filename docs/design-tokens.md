@@ -1,0 +1,43 @@
+# Design Tokens — BagiStruk (Refined / Soft Neobrutalism)
+
+## 1. Filosofi Visual
+Metafora **struk digital modern** dipadukan dengan **Soft Neobrutalism**: batas tegas, bayangan keras yang tipis (tidak berat di layar HP), latar kertas hangat, dan warna cerah terbatas hanya untuk status fungsional serta aksi utama.
+
+## 2. Layout & Container
+* **Mobile-First Frame:** `max-w-[440px] mx-auto min-h-dvh`
+* **Padding Horizontal:** `px-4` (`16px`)
+* **Pemisah Struk:** `border-t-2 border-dashed border-neutral-300`
+
+## 3. Palet Warna (Hex & Peran)
+
+| Token | Hex | Tailwind Equivalent | Penggunaan |
+| :--- | :--- | :--- | :--- |
+| `bg-canvas` | `#FFFDF5` | `bg-[#FFFDF5]` | Latar utama halaman (krem kertas hangat) |
+| `bg-surface` | `#FFFFFF` | `bg-white` | Kartu item, kartu tagihan, bottom sheet |
+| `bg-muted` | `#F4EFE2` | `bg-[#F4EFE2]` | Area sekunder, input readonly, footer struk |
+| `ink-primary` | `#171717` | `text-neutral-900` | Teks utama, seluruh border tegas (`border-neutral-900`) |
+| `ink-secondary` | `#525252` | `text-neutral-600` | Label sekunder, catatan porsi, timestamp |
+| `accent-cta` | `#FF6B35` | `bg-[#FF6B35]` | Tombol CTA utama (Scan Struk, Buat Link, Saya Sudah Bayar) |
+| `status-paid` | `#86EFAC` | `bg-[#86EFAC]` | Badge `LUNAS`, tombol konfirmasi lunas |
+| `status-pending` | `#FDE047` | `bg-[#FDE047]` | Badge `MENUNGGU`, banner peringatan selisih total, item `low confidence` |
+| `status-unpaid` | `#FDA4AF` | `bg-[#FDA4AF]` | Badge `BELUM BAYAR`, tombol hapus / aksi destruktif |
+| `accent-info` | `#93C5FD` | `bg-[#93C5FD]` | Tag sharing `÷N`, mode aktif peserta |
+
+## 4. Border & Hard Shadow
+* **Card Standard:** `border-2 border-neutral-900 rounded-xl shadow-[3px_3px_0px_0px_#171717]`
+* **Card Subtle / Chip:** `border-2 border-neutral-900 rounded-lg shadow-[2px_2px_0px_0px_#171717]`
+* **Button Interactive:**
+  ```text
+  border-2 border-neutral-900 rounded-xl shadow-[3px_3px_0px_0px_#171717]
+  transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none
+  ```
+* **Selected Chip / Active State:** Hilangkan bayangan atau gunakan latar `#171717` dengan teks `#FFFDF5` agar kontras status aktif langsung terbaca.
+
+## 5. Tipografi
+* **Display / Heading:** `Space Grotesk` atau `Plus Jakarta Sans` (weight `700`–`800`, tracking `-0.02em`)
+* **Body / UI Label:** `Plus Jakarta Sans` (weight `500`–`600`)
+* **Nominal Rupiah (Wajib):** `JetBrains Mono` atau `Space Mono` dengan `font-mono tabular-nums` agar seluruh deretan angka lurus vertikal.
+
+## 6. Avatar Chip Palette (Peserta)
+Gunakan warna pastel tegas dengan teks gelap `#171717` (kontras tinggi):
+`#FDE047`, `#86EFAC`, `#93C5FD`, `#FDA4AF`, `#FDBA74`, `#D8B4FE`, `#5EEAD4`
