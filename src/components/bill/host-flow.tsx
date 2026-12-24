@@ -1,12 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { use, useCallback, useState } from "react";
 import { browser } from "react-dom";
 import { AppHeader } from "@/components/layout/app-header";
-import { Button } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
 import { useBillDraft, type HostStep } from "@/hooks/use-bill-draft";
 import { useReceiptScan, type ReceiptPreview, type ScanResult } from "@/hooks/use-receipt-scan";
+import { managePath, rememberHostToken } from "@/lib/client/host-tokens";
+import { AssignStep } from "./assign-step";
 import { ReviewStep } from "./review-step";
 import { UploadStep } from "./upload-step";
 
@@ -23,7 +24,8 @@ function StepChip({ step }: { step: HostStep }) {
 export function HostFlow() {
   use(browser("Draf tagihan Host disimpan di sessionStorage browser."));
 
-  const { draft, dispatch, step, setStep, reset } = useBillDraft();
+  const router = useRouter();
+  const { draft, dispatch, step, setStep, reset, clearStored } = useBillDraft();
   const [preview, setPreview] = useState<ReceiptPreview | null>(null);
   const [uploadWarning, setUploadWarning] = useState<string | null>(null);
 
@@ -79,15 +81,16 @@ export function HostFlow() {
         />
       )}
       {step === "assign" && (
-        // TODO(PR 6): replace with the Tap Orang -> Tap Menu assignment screen.
-        <main className="flex-1 space-y-4 px-4 py-5">
-          <Notice tone="info" title="Segera hadir: pembagian menu ke teman">
-            Layar ini sedang dibangun. Data struk yang sudah dicek tetap tersimpan di browser.
-          </Notice>
-          <Button block onClick={() => goTo("review")}>
-            Kembali ke koreksi struk
-          </Button>
-        </main>
+        <AssignStep
+          draft={draft}
+          dispatch={dispatch}
+          onBack={() => goTo("review")}
+          onPublished={(slug, hostToken) => {
+            rememberHostToken(slug, hostToken);
+            clearStored();
+            router.push(managePath(slug, hostToken));
+          }}
+        />
       )}
     </>
   );
