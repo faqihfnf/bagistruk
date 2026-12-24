@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/* Soft Neobrutalism tokens, mirrored from docs/design-tokens.md */
+@theme {
+  --color-canvas: #fffdf5;
+  --color-surface: #ffffff;
+  --color-muted: #f4efe2;
+  --color-backdrop: #efece4;
+  --color-ink: #171717;
+  --color-ink-soft: #525252;
+  --color-cta: #ff6b35;
+  --color-paid: #86efac;
+  --color-pending: #fde047;
+  --color-pending-soft: #fef9c3;
+  --color-unpaid: #fda4af;
+  --color-info: #93c5fd;
+  --color-info-soft: #eff6ff;
+
+  --shadow-hard: 3px 3px 0px 0px #171717;
+  --shadow-hard-sm: 2px 2px 0px 0px #171717;
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-backdrop);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label[for],
+  input[type="file"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
