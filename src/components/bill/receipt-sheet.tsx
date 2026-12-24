@@ -16,11 +16,22 @@ interface ReceiptSheetProps {
 
 export function ReceiptSheet({ open, onClose, preview, title = "Struk asli" }: ReceiptSheetProps) {
   const [zoomIndex, setZoomIndex] = useState(0);
+  const [failed, setFailed] = useState(false);
   const zoom = ZOOM_LEVELS[zoomIndex];
+  // Reopening retries the image, in case the failure was only a dropped connection.
+  const close = () => {
+    setFailed(false);
+    onClose();
+  };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={title}>
-      {preview ? (
+    <BottomSheet open={open} onClose={close} title={title}>
+      {preview && failed ? (
+        <p className="text-sm text-ink-soft">
+          Foto struk tidak bisa dimuat. Foto dihapus otomatis 30 hari setelah tagihan dibuat; kalau belum
+          selama itu, periksa koneksi lalu buka lagi.
+        </p>
+      ) : preview ? (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
             <Button size="sm" disabled={zoomIndex === 0} onClick={() => setZoomIndex((i) => i - 1)} aria-label="Perkecil">
@@ -43,6 +54,7 @@ export function ReceiptSheet({ open, onClose, preview, title = "Struk asli" }: R
               width={preview.width}
               height={preview.height}
               alt="Foto struk yang diunggah"
+              onError={() => setFailed(true)}
               style={{ width: `${zoom * 100}%`, maxWidth: "none", height: "auto" }}
             />
           </div>

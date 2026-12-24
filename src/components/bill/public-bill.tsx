@@ -61,7 +61,7 @@ export function PublicBill({ payload }: { payload: PublicBillPayload }) {
       {bill.isExpired && (
         <Notice tone="warning" title="Tagihan ini sudah kedaluwarsa">
           Berlaku sampai {formatDate(bill.expiresAt)}. Rincian masih bisa dilihat, tapi status pembayaran tidak
-          bisa diubah lagi.
+          bisa diubah lagi dan foto struk sudah dihapus otomatis.
         </Notice>
       )}
       {media.unavailableReason && (

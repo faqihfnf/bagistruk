@@ -171,7 +171,8 @@ export function ManageBill({ slug }: { slug: string }) {
       )}
       {bill.isExpired && (
         <Notice tone="warning" title="Tagihan sudah kedaluwarsa">
-          Teman tidak bisa lagi menandai sudah bayar. Kamu masih bisa mengubah status di sini.
+          Teman tidak bisa lagi menandai sudah bayar, dan foto struk serta bukti transfer sudah dihapus otomatis.
+          Kamu masih bisa mengubah status di sini.
         </Notice>
       )}
       {media.unavailableReason && (
