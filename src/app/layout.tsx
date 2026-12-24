@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
 // Plus Jakarta Sans is drawn by a Jakarta type foundry and reads well at small UI sizes;
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="id" className={`${jakarta.variable} ${jetbrains.variable} antialiased`}>
       <body className="min-h-dvh">
         <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col bg-canvas md:border-x-2 md:border-ink">
-          {children}
+          <ToastProvider>{children}</ToastProvider>
         </div>
       </body>
     </html>
