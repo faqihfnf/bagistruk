@@ -5,6 +5,8 @@ const TONE_CLASSES = {
   surface: "bg-surface",
   muted: "bg-muted",
   caution: "bg-pending-soft",
+  pending: "bg-pending",
+  paid: "bg-paid",
 } as const;
 
 interface CardProps extends HTMLAttributes<HTMLElement> {
