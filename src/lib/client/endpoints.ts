@@ -1,9 +1,43 @@
+import type { PaymentStatus } from "@/lib/bill-view";
 import type { ParsedReceipt } from "@/lib/sumopod-parser";
+import type { ManagedBillPayload } from "@/server/bills/service";
 import type { UploadPurpose } from "@/lib/uploads";
 import { ApiClientError, apiRequest, isAbortError } from "./api";
 
 export function createBill(payload: unknown): Promise<{ slug: string; hostToken: string }> {
   return apiRequest("/api/bills", { method: "POST", json: payload });
+}
+
+const billPath = (slug: string) => `/api/bills/${encodeURIComponent(slug)}`;
+const participantPath = (slug: string, participantId: string) =>
+  `${billPath(slug)}/participants/${encodeURIComponent(participantId)}`;
+
+export function fetchManagedBill(slug: string, token: string, signal?: AbortSignal): Promise<ManagedBillPayload> {
+  return apiRequest(`${billPath(slug)}/manage`, { headers: { Authorization: `Bearer ${token}` }, signal });
+}
+
+export function updateParticipantStatus(
+  slug: string,
+  token: string,
+  participantId: string,
+  status: PaymentStatus
+): Promise<{ status: PaymentStatus; paidAt: string | null }> {
+  return apiRequest(`${participantPath(slug, participantId)}/status`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}` },
+    json: { status },
+  });
+}
+
+export function claimPayment(
+  slug: string,
+  participantId: string,
+  proofImageKey: string | null
+): Promise<{ status: PaymentStatus; hasProof: boolean }> {
+  return apiRequest(`${participantPath(slug, participantId)}/claim`, {
+    method: "POST",
+    json: { proofImageKey },
+  });
 }
 
 export async function parseReceipt(imageDataUrl: string, signal?: AbortSignal): Promise<ParsedReceipt> {

@@ -21,3 +21,11 @@ export function readHostToken(slug: string): string | null {
 export function managePath(slug: string, token: string): string {
   return `/b/${slug}/manage#t=${encodeURIComponent(token)}`;
 }
+
+/** Reads the token from a manage link or a bare `#t=...` fragment; null when absent. */
+export function tokenFromManageLink(link: string): string | null {
+  const hashIndex = link.indexOf("#");
+  if (hashIndex === -1) return null;
+  const token = new URLSearchParams(link.slice(hashIndex + 1)).get("t")?.trim();
+  return token ? token : null;
+}
