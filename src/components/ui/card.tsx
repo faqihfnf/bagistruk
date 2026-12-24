@@ -1,19 +1,23 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "./cn";
 
+const TONE_CLASSES = {
+  surface: "bg-surface",
+  muted: "bg-muted",
+  caution: "bg-pending-soft",
+} as const;
+
 interface CardProps extends HTMLAttributes<HTMLElement> {
   as?: "section" | "div" | "article";
   flat?: boolean;
+  /** Background is a prop, not a className override: `cn` joins classes without merging them. */
+  tone?: keyof typeof TONE_CLASSES;
 }
 
-export function Card({ as: Tag = "section", flat = false, className, ...rest }: CardProps) {
+export function Card({ as: Tag = "section", flat = false, tone = "surface", className, ...rest }: CardProps) {
   return (
     <Tag
-      className={cn(
-        "rounded-xl border-2 border-ink bg-surface",
-        !flat && "shadow-hard",
-        className
-      )}
+      className={cn("rounded-xl border-2 border-ink", TONE_CLASSES[tone], !flat && "shadow-hard", className)}
       {...rest}
     />
   );

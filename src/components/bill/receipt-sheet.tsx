@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
-import type { ReceiptPreview } from "@/hooks/use-receipt-scan";
 
 const ZOOM_LEVELS = [1, 1.5, 2, 3];
 
 interface ReceiptSheetProps {
   open: boolean;
   onClose: () => void;
-  preview: ReceiptPreview | null;
+  /** Dimensions are known for a fresh scan; a stored receipt from R2 comes without them. */
+  preview: { url: string; width?: number; height?: number } | null;
   title?: string;
 }
 

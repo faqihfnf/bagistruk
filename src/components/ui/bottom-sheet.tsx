@@ -10,7 +10,10 @@ interface BottomSheetProps {
   children: ReactNode;
 }
 
-/** Native <dialog>: focus trap, Escape to close, and inert background come from the browser. */
+/**
+ * Native <dialog>: focus trap, Escape to close, and inert background come from the browser.
+ * Content mounts only while open, so a closed sheet never downloads the images inside it.
+ */
 export function BottomSheet({ open, onClose, title, children }: BottomSheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -41,7 +44,7 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
             Tutup
           </Button>
         </div>
-        <div className="overflow-y-auto overscroll-contain p-4">{children}</div>
+        <div className="overflow-y-auto overscroll-contain p-4">{open ? children : null}</div>
       </div>
     </dialog>
   );

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { use, useCallback, useState } from "react";
 import { browser } from "react-dom";
 import { AppHeader } from "@/components/layout/app-header";
@@ -24,7 +23,6 @@ function StepChip({ step }: { step: HostStep }) {
 export function HostFlow() {
   use(browser("Draf tagihan Host disimpan di sessionStorage browser."));
 
-  const router = useRouter();
   const { draft, dispatch, step, setStep, reset, clearStored } = useBillDraft();
   const [preview, setPreview] = useState<ReceiptPreview | null>(null);
   const [uploadWarning, setUploadWarning] = useState<string | null>(null);
@@ -88,7 +86,8 @@ export function HostFlow() {
           onPublished={(slug, hostToken) => {
             rememberHostToken(slug, hostToken);
             clearStored();
-            router.push(managePath(slug, hostToken));
+            // Full load, so the manage page reads its #t= token from a settled URL.
+            window.location.assign(managePath(slug, hostToken));
           }}
         />
       )}
