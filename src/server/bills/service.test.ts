@@ -30,13 +30,14 @@ beforeEach(() => {
 describe("createBill", () => {
   it("stores server-computed totals and only the hash of the host token", async () => {
     const input = createBillSchema.parse(validBillPayload());
-    const { slug, hostToken } = await createBill(input, now);
+    const { slug, hostToken } = await createBill(input, "user-1", now);
 
     const graph = repo.insertBillGraph.mock.calls[0][0];
     expect(slug).toMatch(/^makan-siang-tim-[2-9a-z]{8}$/);
     expect(graph.bill.hostSecretHash).toBe(await hashHostToken(hostToken));
     expect(JSON.stringify(graph)).not.toContain(hostToken);
     expect(graph.bill.computedTotal).toBe(33_000);
+    expect(graph.bill.userId).toBe("user-1");
     expect(graph.bill.expiresAt.toISOString()).toBe("2027-01-23T05:00:00.000Z");
     expect(graph.participants.map((p) => p.calculatedTotal)).toEqual([24_334, 4_333, 4_333]);
     expect(graph.participants.reduce((sum, p) => sum + (p.calculatedTotal ?? 0), 0)).toBe(33_000);
@@ -47,7 +48,7 @@ describe("createBill", () => {
 
   it("falls back to the merchant name when the title is empty", async () => {
     const payload = { ...validBillPayload(), title: "  " };
-    await createBill(createBillSchema.parse(payload), now);
+    await createBill(createBillSchema.parse(payload), "user-1", now);
     expect(repo.insertBillGraph.mock.calls[0][0].bill.title).toBe("Ayam Bakar Mas Mono");
   });
 });

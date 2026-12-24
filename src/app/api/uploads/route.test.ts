@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RATE_LIMITS, clearMemoryRateLimits } from "@/server/rate-limit";
+import { HttpError } from "@/server/http";
+
+const requireSessionUser = vi.hoisted(() => vi.fn());
+vi.mock("@/server/auth/session", () => ({ requireSessionUser }));
+
+const host = (id = "user-1") => ({ id, name: "Host", email: `${id}@example.com`, image: null });
+
 import { POST } from "./route";
 
 const post = (body: unknown) =>
@@ -9,6 +16,23 @@ describe("POST /api/uploads", () => {
   beforeEach(() => {
     vi.unstubAllEnvs();
     clearMemoryRateLimits();
+    requireSessionUser.mockReset().mockResolvedValue(host());
+  });
+
+  const stubR2 = () => {
+    vi.stubEnv("R2_ACCOUNT_ID", "account123");
+    vi.stubEnv("R2_ACCESS_KEY_ID", "AKIDEXAMPLE");
+    vi.stubEnv("R2_SECRET_ACCESS_KEY", "secretexample");
+    vi.stubEnv("R2_BUCKET_NAME", "bagistruk-receipts");
+  };
+
+  it("lets friends upload transfer proofs without an account but not receipts or QRIS", async () => {
+    stubR2();
+    requireSessionUser.mockRejectedValue(new HttpError(401, "UNAUTHORIZED", "Sesi login berakhir."));
+
+    expect((await post({ purpose: "proof", contentType: "image/webp", contentLength: 1000 })).status).toBe(200);
+    expect((await post({ purpose: "receipt", contentType: "image/webp", contentLength: 1000 })).status).toBe(401);
+    expect((await post({ purpose: "qris", contentType: "image/png", contentLength: 1000 })).status).toBe(401);
   });
 
   it("returns 503 with the missing keys when R2 is not configured", async () => {

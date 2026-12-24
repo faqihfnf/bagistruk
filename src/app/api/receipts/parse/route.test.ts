@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RATE_LIMITS, clearMemoryRateLimits } from "@/server/rate-limit";
+import { HttpError } from "@/server/http";
+
+const requireSessionUser = vi.hoisted(() => vi.fn());
+vi.mock("@/server/auth/session", () => ({ requireSessionUser }));
+
+const host = (id = "user-1") => ({ id, name: "Host", email: `${id}@example.com`, image: null });
+
 import { POST } from "./route";
 
 const post = (body: unknown) =>
@@ -20,6 +27,7 @@ describe("POST /api/receipts/parse", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     clearMemoryRateLimits();
+    requireSessionUser.mockReset().mockResolvedValue(host());
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
@@ -32,6 +40,16 @@ describe("POST /api/receipts/parse", () => {
 
   describe("with Sumopod configured", () => {
     beforeEach(() => vi.stubEnv("SUMOPOD_API_KEY", "sk-test"));
+
+    it("answers 401 without calling Sumopod when nobody is signed in", async () => {
+      const sumopod = vi.fn();
+      vi.stubGlobal("fetch", sumopod);
+      requireSessionUser.mockRejectedValue(new HttpError(401, "UNAUTHORIZED", "Sesi login berakhir."));
+
+      const response = await post({ imageDataUrl: image });
+      expect(response.status).toBe(401);
+      expect(sumopod).not.toHaveBeenCalled();
+    });
 
     it("rejects payloads that are not image data URLs", async () => {
       const response = await post({ imageDataUrl: "https://example.com/struk.jpg" });
@@ -73,29 +91,32 @@ describe("POST /api/receipts/parse", () => {
       expect(body.error.message).toContain("SUMOPOD_API_KEY");
     });
 
-    it("answers 429 without calling Sumopod once a network has used its scans for the minute", async () => {
+    it("answers 429 without calling Sumopod once an account has used its scans for the minute", async () => {
       const sumopod = vi.fn().mockImplementation(async () => aiReply({ items: [] }));
       vi.stubGlobal("fetch", sumopod);
-      const postFrom = (ip: string) =>
-        POST(
+      // Same network for everyone: the budget follows the account, not the IP.
+      const postFrom = (userId: string) => {
+        requireSessionUser.mockResolvedValue(host(userId));
+        return POST(
           new Request("http://localhost/api/receipts/parse", {
             method: "POST",
-            headers: { "cf-connecting-ip": ip },
+            headers: { "cf-connecting-ip": "203.0.113.9" },
             body: JSON.stringify({ imageDataUrl: image }),
           })
         );
+      };
 
       for (let attempt = 0; attempt < RATE_LIMITS.receiptParse.limit; attempt += 1) {
-        expect((await postFrom("203.0.113.9")).status).toBe(422);
+        expect((await postFrom("user-1")).status).toBe(422);
       }
 
-      const response = await postFrom("203.0.113.9");
+      const response = await postFrom("user-1");
       expect(response.status).toBe(429);
       expect(response.headers.get("Retry-After")).toBe("60");
       expect((await response.json()).error.code).toBe("RATE_LIMITED");
       expect(sumopod).toHaveBeenCalledTimes(RATE_LIMITS.receiptParse.limit);
 
-      expect((await postFrom("198.51.100.7")).status).toBe(422);
+      expect((await postFrom("user-2")).status).toBe(422);
     });
 
     it("answers 504 when the vision call times out", async () => {
