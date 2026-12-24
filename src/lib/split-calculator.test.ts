@@ -197,6 +197,93 @@ describe("calculateSplit", () => {
     expect(result.participants.map((p) => p.finalTotal)).toEqual([60_000, 30_000]);
   });
 
+  it("moves an EQUAL voucher's overflow off a cheap order instead of hiding it", () => {
+    // Rp20.000 split equally would give Rina Rp10.000 off a Rp5.000 order.
+    const participants = people("Rina", "Dimas");
+    const result = calculateSplit(
+      [item("es-teh", 5_000), item("steak", 95_000)],
+      [discount(20_000, "EQUAL")],
+      participants,
+      [...assign("es-teh", "p1"), ...assign("steak", "p2")]
+    );
+
+    expect(result.participants.map((p) => p.discountShare)).toEqual([5_000, 15_000]);
+    expect(result.participants.map((p) => p.finalTotal)).toEqual([0, 80_000]);
+    expect(result.participantsTotalSum).toBe(80_000);
+    expect(result.participantsTotalSum).toBe(result.computedGrandTotal);
+    expectEveryCardConsistent(result);
+  });
+
+  it("keeps a large proportional voucher exact when fees are EQUAL", () => {
+    const participants = people("Rina", "Dimas", "Budi");
+    const result = calculateSplit(
+      [item("a", 8_000), item("b", 60_000), item("c", 32_000)],
+      [fee(15_000, "EQUAL"), discount(90_000)],
+      participants,
+      [...assign("a", "p1"), ...assign("b", "p2"), ...assign("c", "p3")]
+    );
+
+    expect(result.computedGrandTotal).toBe(25_000);
+    expect(result.participantsTotalSum).toBe(25_000);
+    expect(totalOf(result.participants.map((p) => p.discountShare))).toBe(90_000);
+    expectEveryCardConsistent(result);
+  });
+
+  it("never charges anyone below zero when the discount exceeds the whole bill", () => {
+    const result = calculateSplit(
+      [item("a", 4_000), item("b", 6_000)],
+      [discount(15_000)],
+      people("Rina", "Dimas"),
+      [...assign("a", "p1"), ...assign("b", "p2")]
+    );
+
+    expect(result.participants.map((p) => p.finalTotal)).toEqual([0, 0]);
+    expect(result.participants.map((p) => p.discountShare)).toEqual([4_000, 6_000]);
+    expect(result.computedGrandTotal).toBe(-5_000);
+    expectEveryCardConsistent(result);
+  });
+
+  it("holds every invariant across 2.000 random fully assigned bills", () => {
+    let seed = 20261224;
+    const random = () => {
+      seed = (seed * 1_664_525 + 1_013_904_223) % 4_294_967_296;
+      return seed / 4_294_967_296;
+    };
+    const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
+
+    for (let run = 0; run < 2_000; run++) {
+      const participants = people(...Array.from({ length: between(1, 6) }, (_, i) => `P${i}`));
+      const items = Array.from({ length: between(1, 8) }, (_, i) =>
+        item(`i${i}`, between(1, 300) * 500 + between(0, 999))
+      );
+      const assignments = items.flatMap((it) => {
+        const shuffled = [...participants].sort(() => random() - 0.5);
+        return shuffled.slice(0, between(1, participants.length)).map((p) => ({
+          billItemId: it.id,
+          participantId: p.id,
+          shareWeight: between(1, 4) === 1 ? 2 : 1,
+        }));
+      });
+      const adjustments = Array.from({ length: between(0, 4) }, (_, i) => ({
+        id: `adj${i}`,
+        type: between(0, 1) === 0 ? ("FEE" as const) : ("DISCOUNT" as const),
+        label: "x",
+        amount: between(1, 60_000),
+        allocation: between(0, 1) === 0 ? ("EQUAL" as const) : ("PROPORTIONAL" as const),
+      }));
+
+      const result = calculateSplit(items, adjustments, participants, assignments);
+
+      expectEveryCardConsistent(result);
+      expect(totalOf(result.participants.map((p) => p.itemSubtotal))).toBe(result.itemsTotal);
+      expect(totalOf(result.participants.map((p) => p.feeShare))).toBe(result.feesTotal);
+      if (result.computedGrandTotal >= 0) {
+        expect(result.participantsTotalSum).toBe(result.computedGrandTotal);
+        expect(totalOf(result.participants.map((p) => p.discountShare))).toBe(result.discountsTotal);
+      }
+    }
+  });
+
   it("works on a receipt with no participants, for review-screen totals", () => {
     const result = calculateSplit(
       [item("a", 50_000), item("b", 20_000)],
