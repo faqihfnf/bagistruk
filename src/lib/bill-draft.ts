@@ -286,3 +286,31 @@ export function toCreateBillPayload(draft: BillDraft) {
     },
   };
 }
+
+export function unassignedItems(draft: BillDraft): DraftItem[] {
+  const participantIds = new Set(draft.participants.map((p) => p.id));
+  return draft.items.filter(
+    (item) => !(draft.assignments[item.id] ?? []).some((id) => participantIds.has(id))
+  );
+}
+
+export function publishProblems(draft: BillDraft): string[] {
+  const problems = reviewProblems(draft);
+  if (draft.participants.length === 0) problems.push("Tambahkan minimal satu peserta.");
+
+  const unassigned = unassignedItems(draft);
+  if (unassigned.length > 0) {
+    problems.push(`${unassigned.length} menu belum dipilih siapa pun.`);
+  }
+
+  const { methodLabel, accountNumber, accountName, qrisPayload, qrisImageKey } = draft.payment;
+  const hasAccount = Boolean(methodLabel.trim() && accountNumber.trim() && accountName.trim());
+  const hasPartialAccount = Boolean(methodLabel.trim() || accountNumber.trim() || accountName.trim());
+  const hasQris = Boolean(qrisPayload || qrisImageKey);
+  if (!hasAccount && !hasQris) {
+    problems.push("Isi bank/e-wallet, nomor rekening, dan atas nama, atau unggah QRIS.");
+  } else if (hasPartialAccount && !hasAccount) {
+    problems.push("Lengkapi data rekening (bank, nomor, dan atas nama) atau kosongkan semuanya.");
+  }
+  return problems;
+}

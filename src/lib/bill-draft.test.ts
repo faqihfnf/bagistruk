@@ -5,6 +5,7 @@ import {
   draftFromParsedReceipt,
   draftReducer,
   emptyDraft,
+  publishProblems,
   reviewProblems,
   summarizeDraft,
   toCreateBillPayload,
@@ -99,6 +100,30 @@ describe("reviewProblems", () => {
       "Ada menu yang belum diberi nama.",
       "Ada biaya atau diskon yang belum diberi nama.",
     ]);
+  });
+});
+
+describe("publishProblems", () => {
+  it("lists everything that blocks publishing the link", () => {
+    const base = draftFromParsedReceipt(gofood, { title: "", receiptImageKey: null });
+    expect(publishProblems(base)).toEqual([
+      "Tambahkan minimal satu peserta.",
+      "2 menu belum dipilih siapa pun.",
+      "Isi bank/e-wallet, nomor rekening, dan atas nama, atau unggah QRIS.",
+    ]);
+
+    const partial = apply(
+      base,
+      { type: "addParticipant", id: "a", name: "Rina" },
+      { type: "shareAllItemsEqually" },
+      { type: "setPayment", patch: { methodLabel: "BCA", qrisImageKey: "qris/x.png" } }
+    );
+    expect(publishProblems(partial)).toEqual([
+      "Lengkapi data rekening (bank, nomor, dan atas nama) atau kosongkan semuanya.",
+    ]);
+
+    const qrisOnly = apply(partial, { type: "setPayment", patch: { methodLabel: "" } });
+    expect(publishProblems(qrisOnly)).toEqual([]);
   });
 });
 
