@@ -16,7 +16,11 @@ import {
 } from "./repository";
 import type { CreateBillInput } from "./schemas";
 
-export const BILL_TTL_DAYS = 90;
+/**
+ * Matches the R2 lifecycle rule from the PRD (images deleted 30 days after upload), so a bill
+ * that still accepts claims never points at a receipt, QRIS or proof image that is gone.
+ */
+export const BILL_TTL_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface BillMedia {
@@ -127,9 +131,12 @@ async function loadBill(slug: string): Promise<StoredBill> {
   return bill;
 }
 
-async function resolveMedia(bill: StoredBill): Promise<BillMedia> {
+const isExpired = (bill: { expiresAt: Date }, now: Date) => bill.expiresAt.getTime() <= now.getTime();
+
+async function resolveMedia(bill: StoredBill, now: Date): Promise<BillMedia> {
   const empty: BillMedia = { qrisImageUrl: null, receiptImageUrl: null, unavailableReason: null };
-  if (!bill.qrisImageKey && !bill.receiptImageKey) return empty;
+  // Past expiry the lifecycle rule has deleted the images; signing URLs would only yield 404s.
+  if (isExpired(bill, now) || (!bill.qrisImageKey && !bill.receiptImageKey)) return empty;
 
   try {
     return {
@@ -156,22 +163,23 @@ async function requireHost(slug: string, token: string | null): Promise<BillAcce
   return access;
 }
 
-export async function getPublicBill(slug: string): Promise<PublicBillPayload> {
+export async function getPublicBill(slug: string, now: Date = new Date()): Promise<PublicBillPayload> {
   const bill = await loadBill(slug);
-  return { bill: buildBillView(bill), media: await resolveMedia(bill) };
+  return { bill: buildBillView(bill, now), media: await resolveMedia(bill, now) };
 }
 
 export async function getManagedBill(
   slug: string,
-  token: string | null
+  token: string | null,
+  now: Date = new Date()
 ): Promise<ManagedBillPayload> {
   await requireHost(slug, token);
   const bill = await loadBill(slug);
-  const media = await resolveMedia(bill);
+  const media = await resolveMedia(bill, now);
 
   const proofUrls: Record<string, string> = {};
   const withProof = bill.participants.filter((p) => p.proofImageKey);
-  if (withProof.length > 0 && !media.unavailableReason) {
+  if (withProof.length > 0 && !media.unavailableReason && !isExpired(bill, now)) {
     try {
       for (const p of withProof) proofUrls[p.id] = await createViewUrl(p.proofImageKey as string);
     } catch (error) {
@@ -180,7 +188,7 @@ export async function getManagedBill(
     }
   }
 
-  return { bill: buildBillView(bill), media, proofUrls };
+  return { bill: buildBillView(bill, now), media, proofUrls };
 }
 
 export async function claimPayment(
@@ -193,7 +201,7 @@ export async function claimPayment(
   if (!UUID_PATTERN.test(participantId)) throw participantNotFound();
   const access = await findBillAccess(slug);
   if (!access) throw notFound();
-  if (access.expiresAt.getTime() <= now.getTime()) {
+  if (isExpired(access, now)) {
     throw new HttpError(410, "GONE", "Tagihan ini sudah kedaluwarsa. Hubungi Host langsung.");
   }
 

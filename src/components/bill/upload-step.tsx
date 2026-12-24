@@ -39,7 +39,9 @@ function ScanProgress({ scan }: { scan: Scan }) {
           Menyimpan foto dan membaca isi struk
         </li>
       </ol>
-      <p className="text-xs text-ink-soft">Biasanya selesai dalam 10 detik.</p>
+      <p className="text-xs text-ink-soft">
+        Paling lama 45 detik. Kalau gagal, kamu bisa mencoba lagi atau mengisi manual.
+      </p>
       <Button size="sm" onClick={scan.cancel}>
         Batalkan
       </Button>
