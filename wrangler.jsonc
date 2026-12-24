@@ -15,7 +15,7 @@
       "service": "bagistruk"
     }
   ],
-  // Per-IP limits for paid calls; numbers mirror RATE_LIMITS in src/server/rate-limit.ts
+  // Per-client limits for paid calls (per account for scans, per IP for uploads); numbers mirror RATE_LIMITS in src/server/rate-limit.ts
   // (rate-limit.test.ts fails if they drift). namespace_id must be unique in the account.
   "ratelimits": [
     {

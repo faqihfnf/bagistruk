@@ -25,8 +25,7 @@ export const RATE_LIMITS = {
     binding: "RECEIPT_PARSE_RATE_LIMITER",
     limit: 5,
     periodSeconds: 60,
-    message:
-      "Terlalu banyak pemindaian struk dari jaringanmu. Tunggu 1 menit lalu coba lagi, atau isi manual.",
+    message: "Terlalu banyak pemindaian struk dalam satu menit. Tunggu 1 menit lalu coba lagi, atau isi manual.",
   },
   // Generous on purpose: a whole table on the same restaurant Wi-Fi may upload transfer proofs at once.
   upload: {
@@ -156,9 +155,12 @@ async function consume(policy: RateLimitPolicy, key: string): Promise<boolean> {
   }
 }
 
-/** Throws a 429 HttpError with Retry-After when the caller has used up the policy's window. */
-export async function enforceRateLimit(request: Request, policy: RateLimitPolicy): Promise<void> {
-  if (await consume(policy, clientKey(request))) return;
+/**
+ * Throws a 429 HttpError with Retry-After when the caller has used up the policy's window.
+ * `key` overrides the IP, e.g. `user:<id>` for signed-in calls, so a shared network is not one bucket.
+ */
+export async function enforceRateLimit(request: Request, policy: RateLimitPolicy, key?: string): Promise<void> {
+  if (await consume(policy, key ?? clientKey(request))) return;
 
   throw new HttpError(429, "RATE_LIMITED", policy.message, {
     headers: { "Retry-After": String(policy.periodSeconds) },

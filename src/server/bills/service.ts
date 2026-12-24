@@ -49,6 +49,7 @@ const notFound = () =>
 
 export async function createBill(
   input: CreateBillInput,
+  ownerId: string | null,
   now: Date = new Date()
 ): Promise<{ slug: string; hostToken: string }> {
   const billId = crypto.randomUUID();
@@ -109,6 +110,7 @@ export async function createBill(
       qrisImageKey: input.payment.qrisImageKey,
       receiptGrandTotal: input.receiptGrandTotal,
       computedTotal: split.computedGrandTotal,
+      userId: ownerId,
       createdAt: now,
       expiresAt: new Date(now.getTime() + BILL_TTL_DAYS * DAY_MS),
     },

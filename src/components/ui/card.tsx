@@ -8,7 +8,7 @@ const TONE_CLASSES = {
 } as const;
 
 interface CardProps extends HTMLAttributes<HTMLElement> {
-  as?: "section" | "div" | "article";
+  as?: "section" | "div" | "article" | "figure";
   flat?: boolean;
   /** Background is a prop, not a className override: `cn` joins classes without merging them. */
   tone?: keyof typeof TONE_CLASSES;

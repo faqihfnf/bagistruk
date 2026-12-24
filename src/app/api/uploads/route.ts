@@ -5,6 +5,7 @@ import {
   UPLOAD_PURPOSES,
   buildObjectKey,
 } from "@/lib/uploads";
+import { requireSessionUser } from "@/server/auth/session";
 import { readJsonBody, toErrorResponse } from "@/server/http";
 import { createUploadUrl } from "@/server/r2";
 import { RATE_LIMITS, enforceRateLimit } from "@/server/rate-limit";
@@ -25,6 +26,8 @@ export async function POST(request: Request) {
   try {
     await enforceRateLimit(request, RATE_LIMITS.upload);
     const input = await readJsonBody(request, uploadRequestSchema);
+    // Friends upload transfer proofs without an account; receipts and QRIS belong to a signed-in host.
+    if (input.purpose !== "proof") await requireSessionUser(request);
     const key = buildObjectKey(input.purpose, input.contentType, crypto.randomUUID(), new Date());
     const upload = await createUploadUrl({
       key,
