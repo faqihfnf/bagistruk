@@ -38,9 +38,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${jakarta.variable} ${jetbrains.variable} antialiased`}>
       <body className="min-h-dvh">
-        <div className="mx-auto flex min-h-dvh w-full max-w-110 flex-col bg-canvas md:border-x-2 md:border-ink">
-          <ToastProvider>{children}</ToastProvider>
-        </div>
+        {/* Landing and dashboard use the full width; the scan flow and /b/[slug] wrap themselves in MobileFrame. */}
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );
