@@ -1,0 +1,31 @@
+import { MissingEnvError, getEmailConfig, getGoogleConfig } from "@/server/env";
+
+export interface LoginMethods {
+  google: boolean;
+  /** "terminal": `next dev` without Resend keys prints the link instead of sending it. */
+  email: "resend" | "terminal" | "off";
+  /** Half-finished setup worth showing on the login page, e.g. only one Google key set. */
+  problems: string[];
+}
+
+function probe<T>(read: () => T, problems: string[]): T | null {
+  try {
+    return read();
+  } catch (error) {
+    if (!(error instanceof MissingEnvError)) throw error;
+    problems.push(error.message);
+    return null;
+  }
+}
+
+/** Which sign-in buttons the login page can offer, read at request time. */
+export function getLoginMethods(): LoginMethods {
+  const problems: string[] = [];
+  const google = probe(getGoogleConfig, problems);
+  const email = probe(getEmailConfig, problems);
+  return {
+    google: google !== null,
+    email: email ? "resend" : process.env.NODE_ENV === "development" ? "terminal" : "off",
+    problems,
+  };
+}
