@@ -71,3 +71,13 @@
     }
   }
 }
+
+/*
+ * Toasts sit above the dashboard's mobile tab bar instead of covering it. Unlayered on purpose:
+ * it has to beat the toast's own `bottom-4` utility.
+ */
+@media (width < 48rem) {
+  body:has([data-bottom-nav]) [data-toast-region] {
+    bottom: 5rem;
+  }
+}

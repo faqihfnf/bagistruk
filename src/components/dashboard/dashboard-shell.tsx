@@ -6,9 +6,11 @@ import { buttonClasses } from "@/components/ui/button";
 import { initials, shortName } from "@/lib/initials";
 import type { SessionUser } from "@/server/auth/session";
 import { DashboardBottomNav, DashboardTopNav } from "./dashboard-nav";
-import { SignOutButton } from "./sign-out-button";
 
-/** Full-width app shell for /dashboard/*: top bar everywhere, tabs on desktop, tab bar on mobile. */
+/**
+ * Full-width app shell for /dashboard/*: top bar everywhere, tabs on desktop, tab bar on mobile.
+ * Signing out lives on the settings page, as in most apps, which keeps the mobile bar to two items.
+ */
 export function DashboardShell({ user, children }: { user: SessionUser; children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
@@ -26,9 +28,10 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
               <Plus aria-hidden="true" className="size-4" strokeWidth={3} />
               Scan struk
             </Link>
-            <p
-              className="hidden items-center gap-1.5 rounded-lg border-2 border-ink bg-muted px-2.5 py-1.5 text-xs font-extrabold md:flex"
-              title={user.email}
+            <Link
+              href="/dashboard/settings"
+              className="hidden min-h-11 items-center gap-1.5 rounded-lg border-2 border-ink bg-muted px-2.5 text-xs font-extrabold md:flex"
+              title={`${user.email}: buka pengaturan akun`}
             >
               <span
                 aria-hidden="true"
@@ -37,8 +40,7 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
                 {initials(user.name, user.email)}
               </span>
               <span className="max-w-32 truncate">{shortName(user.name, user.email)}</span>
-            </p>
-            <SignOutButton />
+            </Link>
           </div>
         </div>
       </header>

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/components/ui/cn";
+import { ConfirmActions } from "@/components/ui/confirm-actions";
 import { Money } from "@/components/ui/money";
 import { useCopyWithToast } from "@/hooks/use-copy-with-toast";
 import type { BillSummary, HistoryStatus } from "@/lib/bill-history";
@@ -104,15 +105,14 @@ export function BillHistoryCard({ bill, status, onDeleted }: BillHistoryCardProp
         </div>
 
         {confirming ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="w-full text-xs font-extrabold md:w-auto">Hapus permanen? Link teman ikut mati.</p>
-            <Button size="sm" variant="danger" loading={deleting} loadingLabel="Menghapus..." onClick={() => void remove()}>
-              Ya, hapus
-            </Button>
-            <Button size="sm" disabled={deleting} onClick={() => setConfirming(false)}>
-              Batal
-            </Button>
-          </div>
+          <ConfirmActions
+            question="Hapus permanen? Link teman ikut mati."
+            confirmLabel="Ya, hapus"
+            busyLabel="Menghapus..."
+            busy={deleting}
+            onConfirm={() => void remove()}
+            onCancel={() => setConfirming(false)}
+          />
         ) : (
           <div className="flex items-center gap-2">
             <Button

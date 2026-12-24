@@ -1,4 +1,6 @@
 import type { PaymentStatus } from "@/lib/bill-view";
+import type { SavedGroup, SavedPaymentMethod } from "@/lib/saved-presets";
+import type { ReminderTone } from "@/lib/wa-reminder";
 import type { ParsedReceipt } from "@/lib/sumopod-parser";
 import type { ManagedBillPayload } from "@/server/bills/service";
 import type { UploadPurpose } from "@/lib/uploads";
@@ -39,6 +41,49 @@ export function updateParticipantStatus(
 
 export function deleteBill(slug: string): Promise<{ imagesLeft: number }> {
   return apiRequest(billPath(slug), { method: "DELETE" });
+}
+
+/** Same shape the server validates; see createPaymentMethodSchema. */
+export type NewPaymentMethod =
+  | { type: "BANK" | "EWALLET"; label: string; accountNumber: string; accountName: string; isDefault: boolean }
+  | { type: "QRIS"; label: string; qrisPayload: string; isDefault: boolean };
+
+export async function savePaymentMethod(input: NewPaymentMethod): Promise<SavedPaymentMethod> {
+  const { method } = await apiRequest<{ method: SavedPaymentMethod }>("/api/payment-methods", {
+    method: "POST",
+    json: input,
+  });
+  return method;
+}
+
+const methodPath = (id: string) => `/api/payment-methods/${encodeURIComponent(id)}`;
+
+export function makeDefaultPaymentMethod(id: string): Promise<{ method: SavedPaymentMethod }> {
+  return apiRequest(methodPath(id), { method: "PATCH", json: { isDefault: true } });
+}
+
+export function deletePaymentMethod(id: string): Promise<{ deleted: true }> {
+  return apiRequest(methodPath(id), { method: "DELETE" });
+}
+
+const groupPath = (id: string) => `/api/groups/${encodeURIComponent(id)}`;
+
+export async function createGroup(input: { name: string; members: string[] }): Promise<SavedGroup> {
+  const { group } = await apiRequest<{ group: SavedGroup }>("/api/groups", { method: "POST", json: input });
+  return group;
+}
+
+export async function updateGroup(id: string, patch: { name?: string; members?: string[] }): Promise<SavedGroup> {
+  const { group } = await apiRequest<{ group: SavedGroup }>(groupPath(id), { method: "PATCH", json: patch });
+  return group;
+}
+
+export function deleteGroup(id: string): Promise<{ deleted: true }> {
+  return apiRequest(groupPath(id), { method: "DELETE" });
+}
+
+export function updateReminderTone(reminderTone: ReminderTone): Promise<{ reminderTone: ReminderTone }> {
+  return apiRequest("/api/settings", { method: "PATCH", json: { reminderTone } });
 }
 
 export function claimPayment(

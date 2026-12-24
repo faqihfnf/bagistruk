@@ -32,16 +32,9 @@ export function SignOutButton({ className }: { className?: string }) {
   };
 
   return (
-    <Button
-      size="sm"
-      variant="muted"
-      onClick={() => void signOut()}
-      loading={busy}
-      loadingLabel="Keluar..."
-      className={className}
-    >
+    <Button variant="danger" onClick={() => void signOut()} loading={busy} loadingLabel="Keluar..." className={className}>
       <LogOut aria-hidden="true" className="size-4" />
-      Keluar
+      Keluar dari akun
     </Button>
   );
 }

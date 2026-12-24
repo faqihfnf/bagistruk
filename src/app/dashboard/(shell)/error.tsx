@@ -12,7 +12,7 @@ export default function DashboardError({ error, retry }: { error: unknown; retry
   return (
     <Notice
       tone="error"
-      title="Riwayat struk gagal dimuat"
+      title="Halaman gagal dimuat"
       action={
         <Button variant="dark" onClick={retry}>
           Coba lagi
