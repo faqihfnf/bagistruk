@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidQrisPayload } from "@/lib/qris";
 import { isObjectKeyFor, type UploadPurpose } from "@/lib/uploads";
 
 const MAX_RUPIAH = 1_000_000_000;
@@ -75,7 +76,13 @@ export const createBillSchema = z
       methodLabel: optionalText(64),
       accountNumber: optionalText(64),
       accountName: optionalText(120),
-      qrisPayload: z.string().trim().min(20).max(1024).nullable().default(null),
+      qrisPayload: z
+        .string()
+        .trim()
+        .max(1024)
+        .refine(isValidQrisPayload, "Kode QRIS tidak valid atau checksum-nya rusak.")
+        .nullable()
+        .default(null),
       qrisImageKey: objectKey("qris").nullable().default(null),
     }),
   })

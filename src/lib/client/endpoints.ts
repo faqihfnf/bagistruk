@@ -2,6 +2,10 @@ import type { ParsedReceipt } from "@/lib/sumopod-parser";
 import type { UploadPurpose } from "@/lib/uploads";
 import { ApiClientError, apiRequest, isAbortError } from "./api";
 
+export function createBill(payload: unknown): Promise<{ slug: string; hostToken: string }> {
+  return apiRequest("/api/bills", { method: "POST", json: payload });
+}
+
 export async function parseReceipt(imageDataUrl: string, signal?: AbortSignal): Promise<ParsedReceipt> {
   const { receipt } = await apiRequest<{ receipt: ParsedReceipt }>("/api/receipts/parse", {
     method: "POST",
