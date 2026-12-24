@@ -55,3 +55,29 @@ export async function createUploadUrl(params: {
 export function createViewUrl(key: string): Promise<string> {
   return presign("GET", key, VIEW_URL_TTL_SECONDS);
 }
+
+/** Removes one object now instead of waiting for the 30-day lifecycle rule. A missing object is fine. */
+const R2_DELETE_TIMEOUT_MS = 10_000;
+
+/** Removes one object; an object that is already gone counts as deleted. */
+export async function deleteObject(key: string): Promise<void> {
+  const { url, config } = objectUrl(key);
+  const signer = new AwsV4Signer({
+    method: "DELETE",
+    url: url.toString(),
+    accessKeyId: config.accessKeyId,
+    secretAccessKey: config.secretAccessKey,
+    service: "s3",
+    region: "auto",
+  });
+  const signed = await signer.sign();
+  // A hung R2 call must not hold the user's delete request open; the lifecycle rule is the backstop.
+  const response = await fetch(signed.url, {
+    method: "DELETE",
+    headers: signed.headers,
+    signal: AbortSignal.timeout(R2_DELETE_TIMEOUT_MS),
+  });
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`R2 menolak penghapusan ${key} (status ${response.status}).`);
+  }
+}
