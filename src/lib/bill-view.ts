@@ -80,13 +80,35 @@ export interface BillView {
     hasQrisImage: boolean;
   };
   participants: ParticipantView[];
-  progress: {
-    totalCount: number;
-    paidCount: number;
-    pendingCount: number;
-    collected: number;
-    outstanding: number;
-  };
+  progress: BillProgress;
+}
+
+export interface BillProgress {
+  totalCount: number;
+  paidCount: number;
+  pendingCount: number;
+  collected: number;
+  outstanding: number;
+}
+
+/** Shared by the server view and the Host page, which recomputes it after each status change. */
+export function computeProgress(
+  participants: ReadonlyArray<Pick<ParticipantView, "status" | "finalTotal">>
+): BillProgress {
+  let collected = 0;
+  let outstanding = 0;
+  let paidCount = 0;
+  let pendingCount = 0;
+  for (const p of participants) {
+    if (p.status === "PAID") {
+      paidCount += 1;
+      collected += p.finalTotal;
+    } else {
+      outstanding += p.finalTotal;
+      if (p.status === "PENDING") pendingCount += 1;
+    }
+  }
+  return { totalCount: participants.length, paidCount, pendingCount, collected, outstanding };
 }
 
 /**
@@ -137,9 +159,6 @@ export function buildBillView(record: BillRecord, now: Date = new Date()): BillV
     };
   });
 
-  const paid = participants.filter((p) => p.status === "PAID");
-  const collected = paid.reduce((sum, p) => sum + p.finalTotal, 0);
-
   return {
     slug: record.slug,
     title: record.title,
@@ -163,12 +182,6 @@ export function buildBillView(record: BillRecord, now: Date = new Date()): BillV
       hasQrisImage: record.qrisImageKey !== null,
     },
     participants,
-    progress: {
-      totalCount: participants.length,
-      paidCount: paid.length,
-      pendingCount: participants.filter((p) => p.status === "PENDING").length,
-      collected,
-      outstanding: split.participantsTotalSum - collected,
-    },
+    progress: computeProgress(participants),
   };
 }
