@@ -1,0 +1,150 @@
+"use client";
+
+import { useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { TextField } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
+import { Spinner } from "@/components/ui/spinner";
+import type { useReceiptScan } from "@/hooks/use-receipt-scan";
+
+type Scan = ReturnType<typeof useReceiptScan>;
+
+interface UploadStepProps {
+  title: string;
+  onTitleChange: (value: string) => void;
+  scan: Scan;
+  onManual: () => void;
+}
+
+function ScanProgress({ scan }: { scan: Scan }) {
+  const compressing = scan.phase === "compressing";
+  return (
+    <div className="space-y-4 rounded-xl border-2 border-ink bg-surface p-4 shadow-hard" aria-live="polite">
+      {scan.preview && (
+        <img
+          src={scan.preview.url}
+          width={scan.preview.width}
+          height={scan.preview.height}
+          alt="Pratinjau struk yang sedang dibaca"
+          className="h-40 w-full rounded-lg border-2 border-ink object-cover object-top"
+        />
+      )}
+      <ol className="space-y-2 text-sm font-semibold">
+        <li className="flex items-center gap-2">
+          {compressing ? <Spinner /> : <CheckMark />}
+          Mengecilkan gambar (lebar maks. 1200 px)
+        </li>
+        <li className={compressing ? "flex items-center gap-2 text-ink-soft" : "flex items-center gap-2"}>
+          {compressing ? <span className="size-4" aria-hidden="true" /> : <Spinner />}
+          Menyimpan foto dan membaca isi struk
+        </li>
+      </ol>
+      <p className="text-xs text-ink-soft">Biasanya selesai dalam 10 detik.</p>
+      <Button size="sm" onClick={scan.cancel}>
+        Batalkan
+      </Button>
+    </div>
+  );
+}
+
+function CheckMark() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden="true">
+      <path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function UploadStep({ title, onTitleChange, scan, onManual }: UploadStepProps) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const busy = scan.phase === "compressing" || scan.phase === "reading";
+
+  const pickFile = () => fileInput.current?.click();
+
+  return (
+    <main className="flex-1 space-y-5 px-4 py-5">
+      <div className="space-y-1.5">
+        <h1 className="text-2xl font-extrabold leading-tight tracking-[-0.02em]">
+          Bagi tagihan dari foto struk
+        </h1>
+        <p className="text-sm text-ink-soft">
+          Struk restoran atau long screenshot GoFood, GrabFood, ShopeeFood. Harga coret diabaikan,
+          ongkir dan voucher dipisah, lalu kamu cek dulu sebelum dibagi.
+        </p>
+      </div>
+
+      <TextField
+        label="Judul acara (opsional)"
+        placeholder="Misal: Makan siang tim"
+        value={title}
+        maxLength={160}
+        onChange={(event) => onTitleChange(event.target.value)}
+        hint="Kosongkan untuk memakai nama restoran dari struk."
+      />
+
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void scan.scanFile(file);
+        }}
+      />
+
+      {busy ? (
+        <ScanProgress scan={scan} />
+      ) : (
+        <div className="space-y-3 rounded-xl border-2 border-dashed border-ink bg-surface p-5 text-center">
+          <p className="font-extrabold">Foto struk atau screenshot pesanan</p>
+          <p className="text-xs text-ink-soft">
+            JPG, PNG, atau WebP. Screenshot panjang tetap tajam karena hanya lebarnya yang dikecilkan.
+          </p>
+          <Button variant="primary" block onClick={pickFile}>
+            Pilih foto struk
+          </Button>
+        </div>
+      )}
+
+      {scan.phase === "error" && scan.error && (
+        <Notice
+          tone="error"
+          title="Struk belum terbaca"
+          action={
+            <>
+              {scan.canRetry && (
+                <Button size="sm" variant="dark" onClick={() => void scan.retry()}>
+                  Coba lagi
+                </Button>
+              )}
+              <Button size="sm" onClick={scan.continueManually}>
+                Isi manual
+              </Button>
+              <Button size="sm" onClick={pickFile}>
+                Pilih foto lain
+              </Button>
+            </>
+          }
+        >
+          {scan.error}
+        </Notice>
+      )}
+
+      {!busy && (
+        <Button variant="muted" block onClick={onManual}>
+          Isi menu manual tanpa foto
+        </Button>
+      )}
+
+      <div className="space-y-1 rounded-xl bg-muted p-3 text-xs">
+        <p className="font-extrabold">Tanpa login, tanpa potongan admin</p>
+        <p className="leading-relaxed text-ink-soft">
+          Teman transfer langsung ke rekening atau QRIS pribadimu. Foto struk disimpan privat dan
+          dihapus otomatis setelah 30 hari.
+        </p>
+      </div>
+    </main>
+  );
+}
