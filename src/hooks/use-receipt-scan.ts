@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { errorMessage, isAbortError } from "@/lib/client/api";
+import { ApiClientError, errorMessage, isAbortError } from "@/lib/client/api";
 import { blobToDataUrl, compressImageWidthOnly, type CompressedImage } from "@/lib/client/image-compression";
 import { parseReceipt, uploadImage } from "@/lib/client/endpoints";
 import type { ParsedReceipt } from "@/lib/sumopod-parser";
@@ -27,9 +27,11 @@ interface ScanState {
   error: string | null;
   /** True when a compressed image is ready, so the scan can be retried without re-picking. */
   canRetry: boolean;
+  /** The server refused because this month's AI scans are used up; retrying cannot help. */
+  quotaExceeded: boolean;
 }
 
-const IDLE: ScanState = { phase: "idle", preview: null, error: null, canRetry: false };
+const IDLE: ScanState = { phase: "idle", preview: null, error: null, canRetry: false, quotaExceeded: false };
 
 interface PendingScan {
   image: CompressedImage;
@@ -54,7 +56,7 @@ export function useReceiptScan(onDone: (result: ScanResult) => void) {
     if (!scan) return;
     const abort = new AbortController();
     controller.current = abort;
-    setState({ phase: "reading", preview: scan.preview, error: null, canRetry: true });
+    setState({ phase: "reading", preview: scan.preview, error: null, canRetry: true, quotaExceeded: false });
 
     const [upload, parse] = await Promise.allSettled([
       scan.imageKey ? Promise.resolve(scan.imageKey) : uploadImage(scan.image.blob, "receipt", abort.signal),
@@ -72,7 +74,14 @@ export function useReceiptScan(onDone: (result: ScanResult) => void) {
 
     if (parse.status === "rejected") {
       if (isAbortError(parse.reason)) return;
-      setState({ phase: "error", preview: scan.preview, error: errorMessage(parse.reason), canRetry: true });
+      const quotaExceeded = parse.reason instanceof ApiClientError && parse.reason.code === "QUOTA_EXCEEDED";
+      setState({
+        phase: "error",
+        preview: scan.preview,
+        error: errorMessage(parse.reason),
+        canRetry: !quotaExceeded,
+        quotaExceeded,
+      });
       return;
     }
 
@@ -89,7 +98,7 @@ export function useReceiptScan(onDone: (result: ScanResult) => void) {
     async (file: File) => {
       controller.current?.abort();
       pending.current = null;
-      setState({ phase: "compressing", preview: null, error: null, canRetry: false });
+      setState({ phase: "compressing", preview: null, error: null, canRetry: false, quotaExceeded: false });
 
       try {
         const image = await compressImageWidthOnly(file);
@@ -103,7 +112,7 @@ export function useReceiptScan(onDone: (result: ScanResult) => void) {
         };
       } catch (error) {
         console.error("Kompresi gambar gagal.", error);
-        setState({ phase: "error", preview: null, error: errorMessage(error), canRetry: false });
+        setState({ phase: "error", preview: null, error: errorMessage(error), canRetry: false, quotaExceeded: false });
         return;
       }
       await process();
