@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { hashHostToken } from "@/server/host-token";
+import { billRecord } from "@/test/bill-record";
 import { validBillPayload } from "./fixtures";
 import * as repository from "./repository";
 import { createBillSchema } from "./schemas";
@@ -36,7 +37,7 @@ describe("createBill", () => {
     expect(graph.bill.hostSecretHash).toBe(await hashHostToken(hostToken));
     expect(JSON.stringify(graph)).not.toContain(hostToken);
     expect(graph.bill.computedTotal).toBe(33_000);
-    expect(graph.bill.expiresAt.toISOString()).toBe("2027-03-24T05:00:00.000Z");
+    expect(graph.bill.expiresAt.toISOString()).toBe("2027-01-23T05:00:00.000Z");
     expect(graph.participants.map((p) => p.calculatedTotal)).toEqual([24_334, 4_333, 4_333]);
     expect(graph.participants.reduce((sum, p) => sum + (p.calculatedTotal ?? 0), 0)).toBe(33_000);
     expect(graph.participants[0].avatarColor).toBe("#FDE047");
@@ -52,6 +53,46 @@ describe("createBill", () => {
 });
 
 describe("reading bills", () => {
+  const stubR2 = () => {
+    vi.stubEnv("R2_ACCOUNT_ID", "acct");
+    vi.stubEnv("R2_ACCESS_KEY_ID", "key");
+    vi.stubEnv("R2_SECRET_ACCESS_KEY", "secret");
+    vi.stubEnv("R2_BUCKET_NAME", "bagistruk-receipts");
+  };
+  const withImages = (expiresAt: Date) => ({
+    ...billRecord({ receiptImageKey: "receipts/2026/12/r.webp", qrisImageKey: "qris/2026/12/q.webp", expiresAt }),
+    hostSecretHash: "unused",
+  });
+
+  it("signs image URLs while the bill is live", async () => {
+    stubR2();
+    repo.findBillBySlug.mockResolvedValue(withImages(new Date("2027-01-23T05:00:00Z")));
+    const { media } = await getPublicBill("makan-siang-abcd2345", now);
+    expect(media.receiptImageUrl).toContain("/bagistruk-receipts/receipts/2026/12/r.webp?");
+    expect(media.qrisImageUrl).toContain("X-Amz-Signature=");
+    expect(media.unavailableReason).toBeNull();
+  });
+
+  it("stops signing image URLs once the bill has expired, as R2 has deleted them", async () => {
+    stubR2();
+    const expired = withImages(new Date("2026-12-01T00:00:00Z"));
+    repo.findBillBySlug.mockResolvedValue(expired);
+    const publicView = await getPublicBill("makan-siang-abcd2345", now);
+    expect(publicView.bill.isExpired).toBe(true);
+    expect(publicView.media).toEqual({ qrisImageUrl: null, receiptImageUrl: null, unavailableReason: null });
+
+    repo.findBillAccess.mockResolvedValue(await accessFor("tok", expired.expiresAt));
+    const managed = await getManagedBill("makan-siang-abcd2345", "tok", now);
+    expect(managed.proofUrls).toEqual({});
+  });
+
+  it("explains missing R2 settings instead of failing the whole page", async () => {
+    repo.findBillBySlug.mockResolvedValue(withImages(new Date("2027-01-23T05:00:00Z")));
+    const { media } = await getPublicBill("makan-siang-abcd2345", now);
+    expect(media.receiptImageUrl).toBeNull();
+    expect(media.unavailableReason).toContain("R2_ACCOUNT_ID");
+  });
+
   it("returns 404 for malformed or unknown slugs without leaking details", async () => {
     await expect(getPublicBill("../etc")).rejects.toMatchObject({ status: 404 });
     repo.findBillBySlug.mockResolvedValue(null);
