@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RATE_LIMITS, clearMemoryRateLimits } from "@/server/rate-limit";
 import { POST } from "./route";
 
 const post = (body: unknown) =>
   POST(new Request("http://localhost/api/uploads", { method: "POST", body: JSON.stringify(body) }));
 
 describe("POST /api/uploads", () => {
-  beforeEach(() => vi.unstubAllEnvs());
+  beforeEach(() => {
+    vi.unstubAllEnvs();
+    clearMemoryRateLimits();
+  });
 
   it("returns 503 with the missing keys when R2 is not configured", async () => {
     const response = await post({ purpose: "receipt", contentType: "image/webp", contentLength: 1000 });
@@ -35,5 +39,33 @@ describe("POST /api/uploads", () => {
     expect(body.key).toMatch(/^qris\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.png$/);
     expect(body.uploadUrl).toContain(body.key);
     expect(body.headers).toEqual({ "Content-Type": "image/png" });
+  });
+
+  it("answers 429 with Retry-After before signing once a network has used its uploads", async () => {
+    vi.stubEnv("R2_ACCOUNT_ID", "account123");
+    vi.stubEnv("R2_ACCESS_KEY_ID", "AKIDEXAMPLE");
+    vi.stubEnv("R2_SECRET_ACCESS_KEY", "secretexample");
+    vi.stubEnv("R2_BUCKET_NAME", "bagistruk-receipts");
+    const postFrom = (ip: string) =>
+      POST(
+        new Request("http://localhost/api/uploads", {
+          method: "POST",
+          headers: { "cf-connecting-ip": ip },
+          body: JSON.stringify({ purpose: "proof", contentType: "image/webp", contentLength: 1000 }),
+        })
+      );
+
+    for (let attempt = 0; attempt < RATE_LIMITS.upload.limit; attempt += 1) {
+      expect((await postFrom("203.0.113.9")).status).toBe(200);
+    }
+
+    const response = await postFrom("203.0.113.9");
+    const body = await response.json();
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("60");
+    expect(body.error.code).toBe("RATE_LIMITED");
+    expect(body.uploadUrl).toBeUndefined();
+
+    expect((await postFrom("198.51.100.7")).status).toBe(200);
   });
 });
