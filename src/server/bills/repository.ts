@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { getDb } from "@/db/client";
 import {
@@ -98,11 +98,18 @@ export interface BillAccess {
   id: string;
   hostSecretHash: string;
   expiresAt: Date;
+  /** Owning account, or null for bills made before login existed. */
+  userId: string | null;
 }
 
 export async function findBillAccess(slug: string): Promise<BillAccess | null> {
   const [row] = await getDb()
-    .select({ id: bills.id, hostSecretHash: bills.hostSecretHash, expiresAt: bills.expiresAt })
+    .select({
+      id: bills.id,
+      hostSecretHash: bills.hostSecretHash,
+      expiresAt: bills.expiresAt,
+      userId: bills.userId,
+    })
     .from(bills)
     .where(eq(bills.slug, slug))
     .limit(1);
@@ -149,4 +156,66 @@ export async function updateParticipantPayment(
       paidAt: participants.paidAt,
     });
   return row ?? null;
+}
+
+export interface BillSummaryRow {
+  slug: string;
+  title: string;
+  merchantName: string | null;
+  computedTotal: number;
+  createdAt: Date;
+  expiresAt: Date;
+  participantCount: number;
+  paidCount: number;
+  pendingCount: number;
+  unpaidAmount: number;
+}
+
+/** One row per bill of `userId`, newest first, with payment progress aggregated in SQL. */
+export async function listBillSummaries(userId: string, limit: number): Promise<BillSummaryRow[]> {
+  return getDb()
+    .select({
+      slug: bills.slug,
+      title: bills.title,
+      merchantName: bills.merchantName,
+      computedTotal: bills.computedTotal,
+      createdAt: bills.createdAt,
+      expiresAt: bills.expiresAt,
+      participantCount: sql<number>`count(${participants.id})::int`,
+      paidCount: sql<number>`(count(${participants.id}) filter (where ${participants.paymentStatus} = 'PAID'))::int`,
+      pendingCount: sql<number>`(count(${participants.id}) filter (where ${participants.paymentStatus} = 'PENDING'))::int`,
+      unpaidAmount: sql<number>`coalesce(sum(${participants.calculatedTotal}) filter (where ${participants.paymentStatus} <> 'PAID'), 0)::int`,
+    })
+    .from(bills)
+    .leftJoin(participants, eq(participants.billId, bills.id))
+    .where(eq(bills.userId, userId))
+    .groupBy(bills.id)
+    .orderBy(desc(bills.createdAt))
+    .limit(limit);
+}
+
+/**
+ * Deletes a bill only if `userId` owns it (items, participants and assignments cascade).
+ * Returns the R2 keys it referenced so they can be removed too, or null when nothing matched.
+ */
+export async function deleteOwnedBill(slug: string, userId: string): Promise<string[] | null> {
+  const db = getDb();
+  const owned = and(eq(bills.slug, slug), eq(bills.userId, userId));
+  const [bill] = await db
+    .select({ id: bills.id, receiptImageKey: bills.receiptImageKey, qrisImageKey: bills.qrisImageKey })
+    .from(bills)
+    .where(owned)
+    .limit(1);
+  if (!bill) return null;
+
+  const proofs = await db
+    .select({ key: participants.proofImageKey })
+    .from(participants)
+    .where(and(eq(participants.billId, bill.id), isNotNull(participants.proofImageKey)));
+  const deleted = await db.delete(bills).where(and(eq(bills.id, bill.id), owned)).returning({ id: bills.id });
+  if (deleted.length === 0) return null;
+
+  return [bill.receiptImageKey, bill.qrisImageKey, ...proofs.map((proof) => proof.key)].filter(
+    (key): key is string => Boolean(key)
+  );
 }

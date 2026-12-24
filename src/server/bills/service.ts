@@ -1,15 +1,18 @@
+import { BILL_HISTORY_LIMIT, type BillSummary } from "@/lib/bill-history";
 import { buildBillView, type BillView, type PaymentStatus } from "@/lib/bill-view";
 import { calculateSplit } from "@/lib/split-calculator";
 import { MissingEnvError } from "@/server/env";
 import { generateHostToken, hashHostToken, verifyHostToken } from "@/server/host-token";
 import { HttpError } from "@/server/http";
-import { createViewUrl } from "@/server/r2";
+import { createViewUrl, deleteObject } from "@/server/r2";
 import { BILL_SLUG_PATTERN, createBillSlug } from "@/server/slug";
 import {
+  deleteOwnedBill as deleteOwnedBillRecord,
   findBillAccess,
   findBillBySlug,
   findParticipant,
   insertBillGraph,
+  listBillSummaries,
   updateParticipantPayment,
   type BillAccess,
   type StoredBill,
@@ -37,7 +40,11 @@ export interface PublicBillPayload {
 
 export interface ManagedBillPayload extends PublicBillPayload {
   proofUrls: Record<string, string>;
+  /** "account" means the owner got in by being signed in, so the browser may hold no valid token. */
+  grantedBy: HostGrant;
 }
+
+export type HostGrant = "token" | "account";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -152,17 +159,42 @@ async function resolveMedia(bill: StoredBill, now: Date): Promise<BillMedia> {
   }
 }
 
-async function requireHost(slug: string, token: string | null): Promise<BillAccess> {
-  if (!token) {
-    throw new HttpError(401, "UNAUTHORIZED", "Token kelola tidak ditemukan. Buka lagi tautan kelola dari Host.");
-  }
+/**
+ * How a request proves it may manage a bill: the private host token from the manage link, or a
+ * signed-in session belonging to the bill's owner. The session is only looked up when needed.
+ */
+export interface HostAuth {
+  token: string | null;
+  viewerId: () => Promise<string | null>;
+}
+
+async function requireHost(slug: string, auth: HostAuth): Promise<{ access: BillAccess; grantedBy: HostGrant }> {
   if (!BILL_SLUG_PATTERN.test(slug)) throw notFound();
   const access = await findBillAccess(slug);
   if (!access) throw notFound();
-  if (!(await verifyHostToken(token, access.hostSecretHash))) {
-    throw new HttpError(401, "UNAUTHORIZED", "Tautan kelola tidak cocok dengan tagihan ini.");
+  if (auth.token && (await verifyHostToken(auth.token, access.hostSecretHash))) {
+    return { access, grantedBy: "token" };
   }
-  return access;
+  const viewerId = await auth.viewerId();
+  if (access.userId && access.userId === viewerId) return { access, grantedBy: "account" };
+
+  // 403 tells the page that logging in again would not help: someone else's account is active.
+  if (viewerId) {
+    throw new HttpError(
+      403,
+      "FORBIDDEN",
+      auth.token
+        ? "Tautan kelola tidak cocok, dan tagihan ini dibuat dari akun lain."
+        : "Tagihan ini dibuat dari akun lain. Tempel tautan kelola pribadinya untuk mengelola."
+    );
+  }
+  throw new HttpError(
+    401,
+    "UNAUTHORIZED",
+    auth.token
+      ? "Tautan kelola tidak cocok dengan tagihan ini."
+      : "Buka lagi tautan kelola dari Host, atau masuk dengan akun yang membuat tagihan ini."
+  );
 }
 
 export async function getPublicBill(slug: string, now: Date = new Date()): Promise<PublicBillPayload> {
@@ -172,10 +204,10 @@ export async function getPublicBill(slug: string, now: Date = new Date()): Promi
 
 export async function getManagedBill(
   slug: string,
-  token: string | null,
+  auth: HostAuth,
   now: Date = new Date()
 ): Promise<ManagedBillPayload> {
-  await requireHost(slug, token);
+  const { grantedBy } = await requireHost(slug, auth);
   const bill = await loadBill(slug);
   const media = await resolveMedia(bill, now);
 
@@ -190,7 +222,7 @@ export async function getManagedBill(
     }
   }
 
-  return { bill: buildBillView(bill, now), media, proofUrls };
+  return { bill: buildBillView(bill, now), media, proofUrls, grantedBy };
 }
 
 export async function claimPayment(
@@ -224,12 +256,12 @@ export async function claimPayment(
 
 export async function setParticipantStatus(
   slug: string,
-  token: string | null,
+  auth: HostAuth,
   participantId: string,
   status: PaymentStatus,
   now: Date = new Date()
 ): Promise<{ status: PaymentStatus; paidAt: string | null }> {
-  const access = await requireHost(slug, token);
+  const { access } = await requireHost(slug, auth);
   if (!UUID_PATTERN.test(participantId)) throw participantNotFound();
   const updated = await updateParticipantPayment(access.id, participantId, {
     paymentStatus: status,
@@ -237,4 +269,44 @@ export async function setParticipantStatus(
   });
   if (!updated) throw participantNotFound();
   return { status: updated.paymentStatus, paidAt: updated.paidAt?.toISOString() ?? null };
+}
+
+export async function listOwnerBills(userId: string): Promise<{ bills: BillSummary[]; truncated: boolean }> {
+  const rows = await listBillSummaries(userId, BILL_HISTORY_LIMIT + 1);
+  return {
+    truncated: rows.length > BILL_HISTORY_LIMIT,
+    bills: rows.slice(0, BILL_HISTORY_LIMIT).map((row) => ({
+      slug: row.slug,
+      title: row.title,
+      merchantName: row.merchantName,
+      total: row.computedTotal,
+      unpaidAmount: row.unpaidAmount,
+      participantCount: row.participantCount,
+      paidCount: row.paidCount,
+      pendingCount: row.pendingCount,
+      createdAt: row.createdAt.toISOString(),
+      expiresAt: row.expiresAt.toISOString(),
+    })),
+  };
+}
+
+/**
+ * Deletes the bill and then its images. The bill row goes first: once it is gone nobody can
+ * reach the images through the app, and any file R2 refuses to delete still expires with the
+ * 30-day lifecycle rule, so a failed image delete is logged and reported, not fatal.
+ */
+export async function deleteOwnedBill(slug: string, userId: string): Promise<{ imagesLeft: number }> {
+  if (!BILL_SLUG_PATTERN.test(slug)) throw notFound();
+  const keys = await deleteOwnedBillRecord(slug, userId);
+  if (!keys) throw new HttpError(404, "NOT_FOUND", "Tagihan tidak ditemukan di akunmu.");
+
+  const results = await Promise.allSettled(keys.map((key) => deleteObject(key)));
+  const failures = results.filter((result) => result.status === "rejected");
+  if (failures.length > 0) {
+    console.error(
+      `[bills] ${failures.length}/${keys.length} gambar tagihan ${slug} gagal dihapus dari R2; terhapus otomatis oleh lifecycle 30 hari.`,
+      failures.map((failure) => failure.reason)
+    );
+  }
+  return { imagesLeft: failures.length };
 }

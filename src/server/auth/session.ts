@@ -1,3 +1,4 @@
+import { MissingEnvError } from "@/server/env";
 import { HttpError } from "@/server/http";
 import { getAuth } from "./auth";
 
@@ -23,4 +24,17 @@ export async function requireSessionUser(request: Request): Promise<SessionUser>
     throw new HttpError(401, "UNAUTHORIZED", "Sesi login berakhir. Masuk lagi untuk melanjutkan.");
   }
   return user;
+}
+
+/**
+ * Account id when someone is signed in, else null. Login being unconfigured also yields null,
+ * so routes that accept a host token keep working without auth set up.
+ */
+export async function optionalSessionUserId(request: Request): Promise<string | null> {
+  try {
+    return (await getSessionUser(request.headers))?.id ?? null;
+  } catch (error) {
+    if (error instanceof MissingEnvError) return null;
+    throw error;
+  }
 }
