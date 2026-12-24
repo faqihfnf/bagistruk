@@ -12,7 +12,7 @@ export type ManagedBillState =
   | { phase: "error"; error: unknown };
 
 /**
- * Loads the Host view and refetches whenever the tab becomes visible again, so claims that
+ * Loads the Host view (by token, or by the owner's session when there is none) and refetches whenever the tab becomes visible again, so claims that
  * friends made while the Host was in WhatsApp show up without a manual reload.
  */
 export function useManagedBill(slug: string, token: string | null) {
@@ -20,7 +20,6 @@ export function useManagedBill(slug: string, token: string | null) {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    if (!token) return;
     const controller = new AbortController();
     fetchManagedBill(slug, token, controller.signal).then(
       (data) => setState({ phase: "ready", data, refreshError: null }),

@@ -22,17 +22,18 @@ import {
   whatsappShareUrl,
   type ReminderTone,
 } from "@/lib/wa-reminder";
-import { AccessForm } from "./access-form";
+import { AccessForm, type AccessProblem } from "./access-form";
 import { ManageParticipant } from "./manage-participant";
 import { ProgressCard } from "./progress-card";
 import { ShareCard } from "./share-card";
 
 const TONE_OPTIONS = [...REMINDER_TONES];
 
-function Frame({ slug, children }: { slug: string; children: ReactNode }) {
+function Frame({ slug, homeHref, children }: { slug: string; homeHref?: string; children: ReactNode }) {
   return (
     <>
       <AppHeader
+        homeHref={homeHref}
         aside={
           <Link href={`/b/${slug}`} className={buttonClasses({ size: "sm" })}>
             Halaman teman
@@ -69,10 +70,11 @@ export function ManageBill({ slug }: { slug: string }) {
   const [proofFor, setProofFor] = useState<string | null>(null);
   const toast = useToast();
 
-  // Saved only once the server accepted it, so a mistyped link never replaces a working token.
-  // Then the token leaves the address bar, so a screenshot or a copied URL does not leak it.
-  // This runs after the first fetch, well after the router has set up its own history entry.
-  const verified = state.phase === "ready";
+  // Saved only once the server accepted the token itself (not the owner's session), so a mistyped
+  // link never replaces a working token. Then the token leaves the address bar, so a screenshot or
+  // a copied URL does not leak it. This runs after the first fetch, well after the router has set
+  // up its own history entry.
+  const verified = state.phase === "ready" && state.data.grantedBy === "token";
   useEffect(() => {
     if (!verified || !token) return;
     rememberHostToken(slug, token);
@@ -86,14 +88,6 @@ export function ManageBill({ slug }: { slug: string }) {
     retry();
   };
 
-  if (!token) {
-    return (
-      <Frame slug={slug}>
-        <AccessForm slug={slug} reason="missing" onToken={acceptToken} />
-      </Frame>
-    );
-  }
-
   if (state.phase === "loading") {
     return (
       <Frame slug={slug}>
@@ -104,10 +98,12 @@ export function ManageBill({ slug }: { slug: string }) {
 
   if (state.phase === "error") {
     const status = state.error instanceof ApiClientError ? state.error.status : 0;
+    const problem: AccessProblem | null =
+      status === 403 ? "other-account" : status === 401 ? (token ? "rejected" : "missing") : null;
     return (
       <Frame slug={slug}>
-        {status === 401 ? (
-          <AccessForm slug={slug} reason="rejected" onToken={acceptToken} />
+        {problem ? (
+          <AccessForm slug={slug} reason={problem} onToken={acceptToken} />
         ) : status === 404 ? (
           <Notice tone="warning" title="Tagihan tidak ditemukan">
             Link ini salah ketik atau tagihannya sudah dihapus.
@@ -129,7 +125,7 @@ export function ManageBill({ slug }: { slug: string }) {
     );
   }
 
-  const { bill, media, proofUrls } = state.data;
+  const { bill, media, proofUrls, grantedBy } = state.data;
   const origin = window.location.origin;
   const publicUrl = `${origin}/b/${slug}`;
   const groupSummary = buildGroupSummary({
@@ -153,7 +149,7 @@ export function ManageBill({ slug }: { slug: string }) {
   };
 
   return (
-    <Frame slug={slug}>
+    <Frame slug={slug} homeHref={grantedBy === "account" ? "/dashboard" : undefined}>
       <ProgressCard bill={bill} />
 
       {state.refreshError !== null && (
@@ -186,7 +182,11 @@ export function ManageBill({ slug }: { slug: string }) {
         </Notice>
       )}
 
-      <ShareCard publicUrl={publicUrl} manageUrl={`${origin}${managePath(slug, token)}`} groupSummary={groupSummary} />
+      <ShareCard
+        publicUrl={publicUrl}
+        manageUrl={grantedBy === "token" && token ? `${origin}${managePath(slug, token)}` : undefined}
+        groupSummary={groupSummary}
+      />
 
       <section aria-labelledby="manage-participants" className="space-y-3">
         <h2 id="manage-participants" className="text-xs font-extrabold uppercase">
@@ -212,7 +212,7 @@ export function ManageBill({ slug }: { slug: string }) {
         ))}
       </section>
 
-      <Link href="/" className={buttonClasses({ block: true, variant: "muted" })}>
+      <Link href="/dashboard/new" className={buttonClasses({ block: true, variant: "muted" })}>
         Buat tagihan baru
       </Link>
 

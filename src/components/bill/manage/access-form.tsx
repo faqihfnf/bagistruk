@@ -5,29 +5,52 @@ import { useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { loginPath } from "@/lib/auth-redirect";
 import { tokenFromManageLink } from "@/lib/client/host-tokens";
+
+export type AccessProblem = "missing" | "rejected" | "other-account";
 
 interface AccessFormProps {
   slug: string;
-  reason: "missing" | "rejected";
+  reason: AccessProblem;
   onToken: (token: string) => void;
 }
 
-/** Recovery path when this browser has no valid token: paste the private manage link. */
+const NOTICES: Record<AccessProblem, { tone: "error" | "warning"; title: string; body: string }> = {
+  missing: {
+    tone: "warning",
+    title: "Tautan kelola tidak ada di browser ini",
+    body: "Halaman ini hanya untuk Host. Masuk dengan akun yang membuat tagihan, atau tempel tautan kelola pribadi yang kamu simpan saat menerbitkan tagihan.",
+  },
+  rejected: {
+    tone: "error",
+    title: "Tautan kelola tidak cocok",
+    body: "Token di tautan ini bukan milik tagihan ini. Masuk dengan akun yang membuat tagihan, atau tempel tautan kelola yang benar.",
+  },
+  "other-account": {
+    tone: "warning",
+    title: "Tagihan ini dibuat dari akun lain",
+    body: "Akun yang sedang masuk bukan pembuat tagihan ini. Tempel tautan kelola pribadinya untuk mengelola.",
+  },
+};
+
+/** Recovery path when this browser cannot prove it is the Host: log in, or paste the manage link. */
 export function AccessForm({ slug, reason, onToken }: AccessFormProps) {
   const [link, setLink] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const notice = NOTICES[reason];
 
   return (
     <div className="space-y-4">
-      <Notice
-        tone={reason === "rejected" ? "error" : "warning"}
-        title={reason === "rejected" ? "Tautan kelola tidak cocok" : "Tautan kelola tidak ada di browser ini"}
-      >
-        {reason === "rejected"
-          ? "Token di tautan ini bukan milik tagihan ini. Tempel tautan kelola yang benar."
-          : "Halaman ini hanya untuk Host. Tempel tautan kelola pribadi yang kamu simpan saat menerbitkan tagihan."}
+      <Notice tone={notice.tone} title={notice.title}>
+        {notice.body}
       </Notice>
+
+      {reason !== "other-account" && (
+        <Link href={loginPath(`/b/${slug}/manage`)} className={buttonClasses({ block: true, variant: "dark" })}>
+          Masuk sebagai pembuat tagihan
+        </Link>
+      )}
 
       <form
         className="space-y-3"
@@ -54,7 +77,7 @@ export function AccessForm({ slug, reason, onToken }: AccessFormProps) {
           error={error ?? undefined}
           autoComplete="off"
         />
-        <Button type="submit" variant="dark" block disabled={!link.trim()}>
+        <Button type="submit" block disabled={!link.trim()}>
           Buka halaman kelola
         </Button>
       </form>
