@@ -70,11 +70,33 @@ SKEMA JSON:
   "receipt_grand_total": 145000
 }`;
 
+export type SumopodErrorKind =
+  | "network"
+  | "timeout"
+  | "http"
+  | "empty"
+  | "invalid_json"
+  | "schema";
+
+/** Typed failure so callers can tell "service down" apart from "receipt unreadable". */
+export class SumopodError extends Error {
+  readonly kind: SumopodErrorKind;
+  readonly status?: number;
+
+  constructor(kind: SumopodErrorKind, message: string, options?: { status?: number; cause?: unknown }) {
+    super(message, { cause: options?.cause });
+    this.name = "SumopodError";
+    this.kind = kind;
+    this.status = options?.status;
+  }
+}
+
 interface ParseReceiptParams {
   imageDataUrl: string; // data:image/webp;base64,... atau data:image/jpeg;base64,...
   apiKey: string;
   baseUrl: string;
   model: string;
+  signal?: AbortSignal;
 }
 
 export async function parseReceiptWithSumopod({
@@ -82,50 +104,71 @@ export async function parseReceiptWithSumopod({
   apiKey,
   baseUrl,
   model,
+  signal,
 }: ParseReceiptParams): Promise<ParsedReceipt> {
   const endpoint = `${baseUrl.replace(/\/$/, "")}/chat/completions`;
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.1,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: RECEIPT_VISION_SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Ekstrak seluruh item, biaya, diskon, dan grand total dari struk ini ke JSON.",
-            },
-            {
-              type: "image_url",
-              image_url: { url: imageDataUrl },
-            },
-          ],
-        },
-      ],
-    }),
-  });
-
-  if (!response.ok) {
-    const errBody = await response.text().catch(() => "");
-    throw new Error(`Sumopod Vision request failed (${response.status}): ${errBody.slice(0, 200)}`);
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      signal,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.1,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: RECEIPT_VISION_SYSTEM_PROMPT },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Ekstrak seluruh item, biaya, diskon, dan grand total dari struk ini ke JSON.",
+              },
+              {
+                type: "image_url",
+                image_url: { url: imageDataUrl },
+              },
+            ],
+          },
+        ],
+      }),
+    });
+  } catch (cause) {
+    const timedOut = cause instanceof DOMException && cause.name === "TimeoutError";
+    throw new SumopodError(
+      timedOut ? "timeout" : "network",
+      timedOut ? "Sumopod Vision tidak merespons tepat waktu." : "Gagal menghubungi Sumopod Vision.",
+      { cause }
+    );
   }
 
-  const payload = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
+  if (!response.ok) {
+    const errBody = await response
+      .text()
+      .catch((cause: unknown) => `(body tidak terbaca: ${String(cause)})`);
+    throw new SumopodError(
+      "http",
+      `Sumopod Vision request failed (${response.status}): ${errBody.slice(0, 200)}`,
+      { status: response.status }
+    );
+  }
+
+  let payload: { choices?: Array<{ message?: { content?: string } }> };
+  try {
+    payload = await response.json();
+  } catch (cause) {
+    throw new SumopodError("invalid_json", "Respons Sumopod bukan JSON yang valid.", { cause });
+  }
 
   const rawContent = payload.choices?.[0]?.message?.content;
   if (!rawContent) {
-    throw new Error("Respons AI kosong saat memindai struk.");
+    throw new SumopodError("empty", "Respons AI kosong saat memindai struk.");
   }
 
   const cleaned = rawContent
@@ -134,6 +177,18 @@ export async function parseReceiptWithSumopod({
     .replace(/```\s*$/i, "")
     .trim();
 
-  const parsedJson = JSON.parse(cleaned);
-  return ParsedReceiptSchema.parse(parsedJson);
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(cleaned);
+  } catch (cause) {
+    throw new SumopodError("invalid_json", "Hasil pindaian AI bukan JSON yang valid.", { cause });
+  }
+
+  const result = ParsedReceiptSchema.safeParse(parsedJson);
+  if (!result.success) {
+    throw new SumopodError("schema", "Hasil pindaian AI tidak sesuai skema struk.", {
+      cause: result.error,
+    });
+  }
+  return result.data;
 }
