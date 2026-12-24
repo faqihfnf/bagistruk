@@ -56,7 +56,7 @@ export function HostFlow() {
 
   return (
     <>
-      <AppHeader aside={<StepChip step={step} />} />
+      <AppHeader homeHref="/dashboard" aside={<StepChip step={step} />} />
       {step === "upload" && (
         <UploadStep
           title={draft.title}
@@ -98,7 +98,7 @@ export function HostFlow() {
 export function HostFlowFallback() {
   return (
     <>
-      <AppHeader />
+      <AppHeader homeHref="/dashboard" />
       <main className="flex-1 space-y-3 px-4 py-5" aria-busy="true">
         <h1 className="text-2xl font-extrabold leading-tight tracking-[-0.02em]">Bagi tagihan dari foto struk</h1>
         <p className="text-sm text-ink-soft">Menyiapkan halaman...</p>

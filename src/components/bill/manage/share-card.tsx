@@ -7,7 +7,8 @@ import { whatsappShareUrl } from "@/lib/wa-reminder";
 
 interface ShareCardProps {
   publicUrl: string;
-  manageUrl: string;
+  /** Left out when the owner got in through their account: this browser has no token to share. */
+  manageUrl?: string;
   groupSummary: string;
 }
 
@@ -42,16 +43,18 @@ export function ShareCard({ publicUrl, manageUrl, groupSummary }: ShareCardProps
         </Button>
       </Card>
 
-      <Card flat tone="caution" className="space-y-2 p-3">
-        <h2 className="text-sm font-extrabold">Tautan kelola pribadi</h2>
-        <p className="text-xs leading-relaxed">
-          Tersimpan di browser ini. Salin dan simpan di catatan pribadimu supaya bisa mengelola dari HP lain.
-          Jangan dibagikan ke grup: siapa pun yang memegangnya bisa mengubah status pembayaran.
-        </p>
-        <Button size="sm" onClick={() => void copy(manageUrl, "Tautan kelola")}>
-          Salin tautan kelola
-        </Button>
-      </Card>
+      {manageUrl && (
+        <Card flat tone="caution" className="space-y-2 p-3">
+          <h2 className="text-sm font-extrabold">Tautan kelola pribadi</h2>
+          <p className="text-xs leading-relaxed">
+            Tersimpan di browser ini. Salin dan simpan di catatan pribadimu supaya bisa mengelola dari HP lain
+            tanpa login. Jangan dibagikan ke grup: siapa pun yang memegangnya bisa mengubah status pembayaran.
+          </p>
+          <Button size="sm" onClick={() => void copy(manageUrl, "Tautan kelola")}>
+            Salin tautan kelola
+          </Button>
+        </Card>
+      )}
     </>
   );
 }

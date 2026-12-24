@@ -1,10 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { hashHostToken } from "@/server/host-token";
+import * as r2 from "@/server/r2";
+import { BILL_HISTORY_LIMIT } from "@/lib/bill-history";
 import { billRecord } from "@/test/bill-record";
 import { validBillPayload } from "./fixtures";
 import * as repository from "./repository";
 import { createBillSchema } from "./schemas";
-import { claimPayment, createBill, getManagedBill, getPublicBill, setParticipantStatus } from "./service";
+import {
+  claimPayment,
+  createBill,
+  deleteOwnedBill,
+  getManagedBill,
+  getPublicBill,
+  listOwnerBills,
+  setParticipantStatus,
+  type HostAuth,
+} from "./service";
 
 vi.mock("./repository", () => ({
   insertBillGraph: vi.fn(),
@@ -12,15 +23,33 @@ vi.mock("./repository", () => ({
   findBillAccess: vi.fn(),
   findParticipant: vi.fn(),
   updateParticipantPayment: vi.fn(),
+  listBillSummaries: vi.fn(),
+  deleteOwnedBill: vi.fn(),
+}));
+
+vi.mock("@/server/r2", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/server/r2")>()),
+  deleteObject: vi.fn(),
 }));
 
 const repo = vi.mocked(repository);
 const PARTICIPANT = "3f2b8c1e-7d4a-4c9b-8e2f-1a2b3c4d5e6f";
 const now = new Date("2026-12-24T05:00:00Z");
 
-async function accessFor(token: string, expiresAt = new Date("2027-03-24T05:00:00Z")) {
-  return { id: "bill-1", hostSecretHash: await hashHostToken(token), expiresAt };
+async function accessFor(
+  token: string,
+  expiresAt = new Date("2027-03-24T05:00:00Z"),
+  userId: string | null = null
+) {
+  return { id: "bill-1", hostSecretHash: await hashHostToken(token), expiresAt, userId };
 }
+
+/** Auth from the manage link alone, with nobody signed in. */
+const byToken = (token: string | null): HostAuth => ({ token, viewerId: async () => null });
+const bySession = (userId: string | null, token: string | null = null): HostAuth => ({
+  token,
+  viewerId: vi.fn(async () => userId),
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -83,7 +112,7 @@ describe("reading bills", () => {
     expect(publicView.media).toEqual({ qrisImageUrl: null, receiptImageUrl: null, unavailableReason: null });
 
     repo.findBillAccess.mockResolvedValue(await accessFor("tok", expired.expiresAt));
-    const managed = await getManagedBill("makan-siang-abcd2345", "tok", now);
+    const managed = await getManagedBill("makan-siang-abcd2345", byToken("tok"), now);
     expect(managed.proofUrls).toEqual({});
   });
 
@@ -102,8 +131,114 @@ describe("reading bills", () => {
 
   it("rejects the manage view without the right token", async () => {
     repo.findBillAccess.mockResolvedValue(await accessFor("rahasia"));
-    await expect(getManagedBill("makan-abcd2345", null)).rejects.toMatchObject({ status: 401 });
-    await expect(getManagedBill("makan-abcd2345", "salah")).rejects.toMatchObject({ status: 401 });
+    await expect(getManagedBill("makan-abcd2345", byToken(null))).rejects.toMatchObject({ status: 401 });
+    await expect(getManagedBill("makan-abcd2345", byToken("salah"))).rejects.toMatchObject({
+      status: 401,
+      message: "Tautan kelola tidak cocok dengan tagihan ini.",
+    });
+  });
+});
+
+describe("owner access", () => {
+  beforeEach(() => {
+    repo.findBillBySlug.mockResolvedValue({ ...billRecord(), hostSecretHash: "unused" });
+  });
+
+  it("lets the signed-in owner manage the bill without the private link", async () => {
+    repo.findBillAccess.mockResolvedValue(await accessFor("rahasia", undefined, "user-1"));
+    const managed = await getManagedBill("makan-abcd2345", bySession("user-1"), now);
+    expect(managed.bill.slug).toBe(billRecord().slug);
+    expect(managed.grantedBy).toBe("account");
+  });
+
+  it("checks a valid token before touching the session", async () => {
+    repo.findBillAccess.mockResolvedValue(await accessFor("rahasia", undefined, "user-1"));
+    const auth = bySession("user-2", "rahasia");
+    expect((await getManagedBill("makan-abcd2345", auth, now)).grantedBy).toBe("token");
+    expect(auth.viewerId).not.toHaveBeenCalled();
+  });
+
+  it("asks visitors to log in or paste the link, but tells other accounts login will not help", async () => {
+    repo.findBillAccess.mockResolvedValue(await accessFor("rahasia", undefined, "user-1"));
+    await expect(getManagedBill("makan-abcd2345", bySession(null), now)).rejects.toMatchObject({
+      status: 401,
+      message: expect.stringContaining("masuk dengan akun yang membuat tagihan ini"),
+    });
+    await expect(getManagedBill("makan-abcd2345", bySession("user-2"), now)).rejects.toMatchObject({
+      status: 403,
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("never lets an account into a bill made before login existed", async () => {
+    repo.findBillAccess.mockResolvedValue(await accessFor("rahasia"));
+    await expect(getManagedBill("makan-abcd2345", bySession("user-1"), now)).rejects.toMatchObject({ status: 403 });
+    expect((await getManagedBill("makan-abcd2345", bySession("user-1", "rahasia"), now)).grantedBy).toBe("token");
+  });
+});
+
+describe("bill history", () => {
+  const row = (index: number) => ({
+    slug: `makan-${String(index).padStart(4, "0")}abcd`,
+    title: `Makan ${index}`,
+    merchantName: null,
+    computedTotal: 90_000,
+    createdAt: new Date("2026-12-20T05:00:00Z"),
+    expiresAt: new Date("2027-01-19T05:00:00Z"),
+    participantCount: 3,
+    paidCount: 1,
+    pendingCount: 1,
+    unpaidAmount: 60_000,
+  });
+
+  it("serializes dates and reports when older bills were cut off", async () => {
+    repo.listBillSummaries.mockResolvedValue([row(1)]);
+    expect(await listOwnerBills("user-1")).toEqual({
+      truncated: false,
+      bills: [
+        {
+          slug: "makan-0001abcd",
+          title: "Makan 1",
+          merchantName: null,
+          total: 90_000,
+          unpaidAmount: 60_000,
+          participantCount: 3,
+          paidCount: 1,
+          pendingCount: 1,
+          createdAt: "2026-12-20T05:00:00.000Z",
+          expiresAt: "2027-01-19T05:00:00.000Z",
+        },
+      ],
+    });
+    expect(repo.listBillSummaries).toHaveBeenCalledWith("user-1", BILL_HISTORY_LIMIT + 1);
+
+    repo.listBillSummaries.mockResolvedValue(Array.from({ length: BILL_HISTORY_LIMIT + 1 }, (_, i) => row(i)));
+    const page = await listOwnerBills("user-1");
+    expect(page.truncated).toBe(true);
+    expect(page.bills).toHaveLength(BILL_HISTORY_LIMIT);
+  });
+});
+
+describe("deleting bills", () => {
+  const deleteObject = vi.mocked(r2.deleteObject);
+
+  it("refuses bills the account does not own", async () => {
+    repo.deleteOwnedBill.mockResolvedValue(null);
+    await expect(deleteOwnedBill("makan-abcd2345", "user-2")).rejects.toMatchObject({ status: 404 });
+    await expect(deleteOwnedBill("../etc", "user-1")).rejects.toMatchObject({ status: 404 });
+    expect(repo.deleteOwnedBill).toHaveBeenCalledTimes(1);
+    expect(deleteObject).not.toHaveBeenCalled();
+  });
+
+  it("removes the images too, and only reports the ones R2 kept", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    repo.deleteOwnedBill.mockResolvedValue(["receipts/r.webp", "proofs/p.webp"]);
+    deleteObject.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("R2 500"));
+
+    expect(await deleteOwnedBill("makan-abcd2345", "user-1")).toEqual({ imagesLeft: 1 });
+    expect(deleteObject.mock.calls.map(([key]) => key)).toEqual(["receipts/r.webp", "proofs/p.webp"]);
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
   });
 });
 
@@ -137,10 +272,10 @@ describe("payment status", () => {
     repo.findBillAccess.mockResolvedValue(await accessFor("rahasia"));
     repo.updateParticipantPayment.mockResolvedValue({ id: PARTICIPANT, paymentStatus: "PAID", proofImageKey: null, paidAt: now });
 
-    const result = await setParticipantStatus("makan-abcd2345", "rahasia", PARTICIPANT, "PAID", now);
+    const result = await setParticipantStatus("makan-abcd2345", byToken("rahasia"), PARTICIPANT, "PAID", now);
     expect(result).toEqual({ status: "PAID", paidAt: now.toISOString() });
 
-    await setParticipantStatus("makan-abcd2345", "rahasia", PARTICIPANT, "UNPAID", now);
+    await setParticipantStatus("makan-abcd2345", byToken("rahasia"), PARTICIPANT, "UNPAID", now);
     expect(repo.updateParticipantPayment).toHaveBeenLastCalledWith("bill-1", PARTICIPANT, {
       paymentStatus: "UNPAID",
       paidAt: null,

@@ -21,7 +21,7 @@ export function errorMessage(error: unknown, fallback = "Terjadi kesalahan. Coba
 }
 
 interface RequestOptions {
-  method?: "GET" | "POST" | "PATCH";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   json?: unknown;
   headers?: Record<string, string>;
   signal?: AbortSignal;

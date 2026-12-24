@@ -5,6 +5,7 @@ export type ApiErrorCode =
   | "ENV_MISSING"
   | "INVALID_INPUT"
   | "UNAUTHORIZED"
+  | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
   | "GONE"

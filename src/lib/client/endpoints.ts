@@ -12,21 +12,33 @@ const billPath = (slug: string) => `/api/bills/${encodeURIComponent(slug)}`;
 const participantPath = (slug: string, participantId: string) =>
   `${billPath(slug)}/participants/${encodeURIComponent(participantId)}`;
 
-export function fetchManagedBill(slug: string, token: string, signal?: AbortSignal): Promise<ManagedBillPayload> {
-  return apiRequest(`${billPath(slug)}/manage`, { headers: { Authorization: `Bearer ${token}` }, signal });
+/** Without a token the server falls back to the login session of the bill's owner. */
+const hostHeaders = (token: string | null): Record<string, string> =>
+  token ? { Authorization: `Bearer ${token}` } : {};
+
+export function fetchManagedBill(
+  slug: string,
+  token: string | null,
+  signal?: AbortSignal
+): Promise<ManagedBillPayload> {
+  return apiRequest(`${billPath(slug)}/manage`, { headers: hostHeaders(token), signal });
 }
 
 export function updateParticipantStatus(
   slug: string,
-  token: string,
+  token: string | null,
   participantId: string,
   status: PaymentStatus
 ): Promise<{ status: PaymentStatus; paidAt: string | null }> {
   return apiRequest(`${participantPath(slug, participantId)}/status`, {
     method: "PATCH",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: hostHeaders(token),
     json: { status },
   });
+}
+
+export function deleteBill(slug: string): Promise<{ imagesLeft: number }> {
+  return apiRequest(billPath(slug), { method: "DELETE" });
 }
 
 export function claimPayment(
