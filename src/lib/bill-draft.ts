@@ -27,6 +27,9 @@ export interface DraftAdjustment {
   allocation: AllocationMethod;
 }
 
+/** Same cap as the bill API, so the scan flow never builds a bill the server would refuse. */
+export const MAX_PARTICIPANTS = 50;
+
 export interface DraftParticipant {
   id: string;
   name: string;
