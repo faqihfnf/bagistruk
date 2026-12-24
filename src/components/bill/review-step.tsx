@@ -73,7 +73,7 @@ export function ReviewStep({ draft, dispatch, preview, uploadWarning, onBack, on
       <ItemEditor items={draft.items} itemsTotal={summary.itemsTotal} dispatch={dispatch} />
       <AdjustmentEditor adjustments={draft.adjustments} dispatch={dispatch} />
 
-      <Card className="space-y-2 bg-muted p-3 text-sm">
+      <Card tone="muted" className="space-y-2 p-3 text-sm">
         <dl className="space-y-1.5">
           <div className="flex justify-between gap-2">
             <dt>Subtotal menu</dt>
