@@ -3,6 +3,7 @@ import { SumopodError, parseReceiptWithSumopod } from "@/lib/sumopod-parser";
 import { MAX_UPLOAD_BYTES } from "@/lib/uploads";
 import { getSumopodConfig } from "@/server/env";
 import { HttpError, jsonError, readJsonBody, toErrorResponse } from "@/server/http";
+import { RATE_LIMITS, enforceRateLimit } from "@/server/rate-limit";
 
 const PARSE_TIMEOUT_MS = 45_000;
 const MAX_DATA_URL_LENGTH = Math.ceil((MAX_UPLOAD_BYTES * 4) / 3) + 64;
@@ -54,6 +55,8 @@ function sumopodErrorResponse(error: SumopodError): Response {
 export async function POST(request: Request) {
   try {
     const config = getSumopodConfig();
+    // Counted before the body is read, so a flood of oversized payloads is cut off cheaply.
+    await enforceRateLimit(request, RATE_LIMITS.receiptParse);
     const { imageDataUrl } = await readJsonBody(request, parseRequestSchema);
 
     const receipt = await parseReceiptWithSumopod({

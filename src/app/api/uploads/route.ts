@@ -7,6 +7,7 @@ import {
 } from "@/lib/uploads";
 import { readJsonBody, toErrorResponse } from "@/server/http";
 import { createUploadUrl } from "@/server/r2";
+import { RATE_LIMITS, enforceRateLimit } from "@/server/rate-limit";
 
 const uploadRequestSchema = z.object({
   purpose: z.enum(UPLOAD_PURPOSES),
@@ -22,6 +23,7 @@ const uploadRequestSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    await enforceRateLimit(request, RATE_LIMITS.upload);
     const input = await readJsonBody(request, uploadRequestSchema);
     const key = buildObjectKey(input.purpose, input.contentType, crypto.randomUUID(), new Date());
     const upload = await createUploadUrl({

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RATE_LIMITS, clearMemoryRateLimits } from "@/server/rate-limit";
 import { POST } from "./route";
 
 const post = (body: unknown) =>
@@ -18,6 +19,7 @@ describe("POST /api/receipts/parse", () => {
   beforeEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+    clearMemoryRateLimits();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
@@ -69,6 +71,31 @@ describe("POST /api/receipts/parse", () => {
       const body = await response.json();
       expect(response.status).toBe(502);
       expect(body.error.message).toContain("SUMOPOD_API_KEY");
+    });
+
+    it("answers 429 without calling Sumopod once a network has used its scans for the minute", async () => {
+      const sumopod = vi.fn().mockImplementation(async () => aiReply({ items: [] }));
+      vi.stubGlobal("fetch", sumopod);
+      const postFrom = (ip: string) =>
+        POST(
+          new Request("http://localhost/api/receipts/parse", {
+            method: "POST",
+            headers: { "cf-connecting-ip": ip },
+            body: JSON.stringify({ imageDataUrl: image }),
+          })
+        );
+
+      for (let attempt = 0; attempt < RATE_LIMITS.receiptParse.limit; attempt += 1) {
+        expect((await postFrom("203.0.113.9")).status).toBe(422);
+      }
+
+      const response = await postFrom("203.0.113.9");
+      expect(response.status).toBe(429);
+      expect(response.headers.get("Retry-After")).toBe("60");
+      expect((await response.json()).error.code).toBe("RATE_LIMITED");
+      expect(sumopod).toHaveBeenCalledTimes(RATE_LIMITS.receiptParse.limit);
+
+      expect((await postFrom("198.51.100.7")).status).toBe(422);
     });
 
     it("answers 504 when the vision call times out", async () => {
