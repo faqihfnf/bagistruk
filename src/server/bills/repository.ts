@@ -7,8 +7,10 @@ import {
   bills,
   itemAssignments,
   participants,
+  user,
 } from "@/db/schema";
 import type { BillRecord, PaymentStatus } from "@/lib/bill-view";
+import type { ReminderTone } from "@/lib/wa-reminder";
 
 export interface NewBillGraph {
   bill: typeof bills.$inferInsert & { id: string };
@@ -100,6 +102,8 @@ export interface BillAccess {
   expiresAt: Date;
   /** Owning account, or null for bills made before login existed. */
   userId: string | null;
+  /** The owner's preferred WhatsApp reminder tone, null without an owner. */
+  ownerTone: ReminderTone | null;
 }
 
 export async function findBillAccess(slug: string): Promise<BillAccess | null> {
@@ -109,8 +113,10 @@ export async function findBillAccess(slug: string): Promise<BillAccess | null> {
       hostSecretHash: bills.hostSecretHash,
       expiresAt: bills.expiresAt,
       userId: bills.userId,
+      ownerTone: user.reminderTone,
     })
     .from(bills)
+    .leftJoin(user, eq(user.id, bills.userId))
     .where(eq(bills.slug, slug))
     .limit(1);
   return row ?? null;
