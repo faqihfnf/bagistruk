@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginErrorMessage } from "./login-errors";
+import { authErrorMessage, loginErrorMessage } from "./login-errors";
 
 describe("loginErrorMessage", () => {
   it("explains the codes Better Auth sends back after a failed login", () => {
@@ -11,5 +11,20 @@ describe("loginErrorMessage", () => {
     expect(loginErrorMessage("some_new_code")).toBe("Login gagal (kode: some_new_code). Coba lagi.");
     expect(loginErrorMessage("<script>")).toBe("Login gagal (kode: tidak dikenal). Coba lagi.");
     expect(loginErrorMessage(undefined)).toBeNull();
+  });
+});
+
+describe("authErrorMessage", () => {
+  it("never shows Better Auth's English rate-limit text", () => {
+    expect(authErrorMessage({ status: 429, message: "Too many requests. Please try again later." })).toBe(
+      "Terlalu banyak percobaan. Tunggu sekitar satu menit lalu coba lagi."
+    );
+    expect(authErrorMessage({ status: 400, code: "INVALID_EMAIL", message: "Invalid email" })).toContain("tidak valid");
+  });
+
+  it("keeps this app's own messages and falls back to the status", () => {
+    expect(authErrorMessage({ status: 502, message: "Email masuk gagal dikirim." })).toBe("Email masuk gagal dikirim.");
+    expect(authErrorMessage({ status: 500 })).toBe("Login gagal (status 500). Coba lagi.");
+    expect(authErrorMessage(null)).toBe("Login gagal. Coba lagi.");
   });
 });

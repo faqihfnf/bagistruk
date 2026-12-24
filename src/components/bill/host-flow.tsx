@@ -6,9 +6,10 @@ import { AppHeader } from "@/components/layout/app-header";
 import { useBillDraft, type HostStep } from "@/hooks/use-bill-draft";
 import { useReceiptScan, type ReceiptPreview, type ScanResult } from "@/hooks/use-receipt-scan";
 import { managePath, rememberHostToken } from "@/lib/client/host-tokens";
+import { isPaymentEmpty, paymentPatchFor, type ScanSetup } from "@/lib/saved-presets";
 import { AssignStep } from "./assign-step";
 import { ReviewStep } from "./review-step";
-import { UploadStep } from "./upload-step";
+import { UploadStep, type QuotaLeft } from "./upload-step";
 
 const STEP_NUMBER: Record<HostStep, number> = { upload: 1, review: 2, assign: 3 };
 
@@ -20,12 +21,20 @@ function StepChip({ step }: { step: HostStep }) {
   );
 }
 
-export function HostFlow() {
+interface HostFlowProps {
+  /** Saved presets and scan quota, or null when they could not be loaded (see setupError). */
+  setup: ScanSetup | null;
+  setupError: string | null;
+}
+
+export function HostFlow({ setup, setupError }: HostFlowProps) {
   use(browser("Draf tagihan Host disimpan di sessionStorage browser."));
 
   const { draft, dispatch, step, setStep, reset, clearStored } = useBillDraft();
   const [preview, setPreview] = useState<ReceiptPreview | null>(null);
   const [uploadWarning, setUploadWarning] = useState<string | null>(null);
+  // Counted here as well, so the "scans left" line stays right without reloading the page.
+  const [scansUsed, setScansUsed] = useState(setup?.quota.used ?? 0);
 
   const goTo = useCallback(
     (next: HostStep) => {
@@ -38,6 +47,7 @@ export function HostFlow() {
   const handleScanDone = useCallback(
     (result: ScanResult) => {
       dispatch({ type: "loadScan", receipt: result.receipt, receiptImageKey: result.imageKey });
+      if (result.receipt) setScansUsed((used) => used + 1);
       setPreview(result.preview);
       setUploadWarning(result.uploadError);
       goTo("review");
@@ -46,6 +56,20 @@ export function HostFlow() {
   );
 
   const scan = useReceiptScan(handleScanDone);
+  const quota: QuotaLeft | null = setup && {
+    left: scan.quotaExceeded ? 0 : Math.max(0, setup.quota.limit - scansUsed),
+    limit: setup.quota.limit,
+    resetAt: setup.quota.resetAt,
+  };
+
+  // The default saved method fills step 3, but never over anything the host already typed.
+  const enterAssign = () => {
+    const preferred = setup?.presets.payments.find((method) => method.isDefault);
+    if (preferred && isPaymentEmpty(draft.payment)) {
+      dispatch({ type: "setPayment", patch: paymentPatchFor(preferred) });
+    }
+    goTo("assign");
+  };
 
   const startOver = () => {
     reset();
@@ -62,6 +86,7 @@ export function HostFlow() {
           title={draft.title}
           onTitleChange={(value) => dispatch({ type: "setField", field: "title", value })}
           scan={scan}
+          quota={quota}
           onManual={() => {
             dispatch({ type: "loadScan", receipt: null, receiptImageKey: null });
             goTo("review");
@@ -75,13 +100,15 @@ export function HostFlow() {
           preview={preview}
           uploadWarning={uploadWarning}
           onBack={startOver}
-          onNext={() => goTo("assign")}
+          onNext={enterAssign}
         />
       )}
       {step === "assign" && (
         <AssignStep
           draft={draft}
           dispatch={dispatch}
+          presets={setup?.presets ?? null}
+          presetsError={setupError}
           onBack={() => goTo("review")}
           onPublished={(slug, hostToken) => {
             rememberHostToken(slug, hostToken);

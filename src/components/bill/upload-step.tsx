@@ -6,13 +6,22 @@ import { TextField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { Spinner } from "@/components/ui/spinner";
 import type { useReceiptScan } from "@/hooks/use-receipt-scan";
+import { formatDate } from "@/lib/format-date";
 
 type Scan = ReturnType<typeof useReceiptScan>;
+
+/** What is left of this month's AI scans, or null when the server could not say. */
+export interface QuotaLeft {
+  left: number;
+  limit: number;
+  resetAt: string;
+}
 
 interface UploadStepProps {
   title: string;
   onTitleChange: (value: string) => void;
   scan: Scan;
+  quota: QuotaLeft | null;
   onManual: () => void;
 }
 
@@ -57,9 +66,10 @@ function CheckMark() {
   );
 }
 
-export function UploadStep({ title, onTitleChange, scan, onManual }: UploadStepProps) {
+export function UploadStep({ title, onTitleChange, scan, quota, onManual }: UploadStepProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const busy = scan.phase === "compressing" || scan.phase === "reading";
+  const exhausted = quota !== null && quota.left === 0;
 
   const pickFile = () => fileInput.current?.click();
 
@@ -98,6 +108,13 @@ export function UploadStep({ title, onTitleChange, scan, onManual }: UploadStepP
 
       {busy ? (
         <ScanProgress scan={scan} />
+      ) : exhausted ? (
+        !scan.quotaExceeded && (
+          <Notice tone="warning" title="Kuota scan AI bulan ini habis">
+            {quota.limit} scan AI bulan ini sudah terpakai dan kembali penuh pada {formatDate(quota.resetAt)}. Isi
+            menu manual tetap tanpa batas.
+          </Notice>
+        )
       ) : (
         <div className="space-y-3 rounded-xl border-2 border-dashed border-ink bg-surface p-5 text-center">
           <p className="font-extrabold">Foto struk atau screenshot pesanan</p>
@@ -107,6 +124,12 @@ export function UploadStep({ title, onTitleChange, scan, onManual }: UploadStepP
           <Button variant="primary" block onClick={pickFile}>
             Pilih foto struk
           </Button>
+          {quota && (
+            <p className="text-xs text-ink-soft">
+              Sisa <span className="font-mono font-bold tabular-nums">{quota.left}</span> dari {quota.limit} scan AI
+              bulan ini.
+            </p>
+          )}
         </div>
       )}
 
@@ -124,9 +147,11 @@ export function UploadStep({ title, onTitleChange, scan, onManual }: UploadStepP
               <Button size="sm" onClick={scan.continueManually}>
                 Isi manual
               </Button>
-              <Button size="sm" onClick={pickFile}>
-                Pilih foto lain
-              </Button>
+              {!scan.quotaExceeded && (
+                <Button size="sm" onClick={pickFile}>
+                  Pilih foto lain
+                </Button>
+              )}
             </>
           }
         >
@@ -135,13 +160,13 @@ export function UploadStep({ title, onTitleChange, scan, onManual }: UploadStepP
       )}
 
       {!busy && (
-        <Button variant="muted" block onClick={onManual}>
+        <Button variant={exhausted ? "primary" : "muted"} block onClick={onManual}>
           Isi menu manual tanpa foto
         </Button>
       )}
 
       <div className="space-y-1 rounded-xl bg-muted p-3 text-xs">
-        <p className="font-extrabold">Tanpa login, tanpa potongan admin</p>
+        <p className="font-extrabold">Teman tidak perlu login, tanpa potongan admin</p>
         <p className="leading-relaxed text-ink-soft">
           Teman transfer langsung ke rekening atau QRIS pribadimu. Foto struk disimpan privat dan
           dihapus otomatis setelah 30 hari.

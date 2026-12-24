@@ -1,3 +1,6 @@
+import { MAX_PARTICIPANTS } from "@/lib/bill-draft";
+import { SCAN_QUOTA_PER_MONTH } from "@/lib/scan-quota";
+
 export const HOW_IT_WORKS = [
   {
     step: "01",
@@ -52,6 +55,11 @@ export const FAQ = [
     question: "Bisa membaca long screenshot dari GoFood, GrabFood, atau ShopeeFood?",
     answer:
       "Bisa. Gambar hanya dikecilkan lebarnya di browser supaya tulisan kecil tetap tajam, lalu Vision AI memisahkan harga coret, ongkir, biaya layanan, dan voucher.",
+  },
+  {
+    question: "Apakah BagiStruk gratis? Ada batasnya?",
+    answer:
+      `Gratis. Setiap akun mendapat ${SCAN_QUOTA_PER_MONTH} kali scan AI per bulan (kembali penuh tiap tanggal 1), sedangkan isi menu manual tidak dibatasi. Satu struk bisa dibagi sampai ${MAX_PARTICIPANTS} orang.`,
   },
   {
     question: "Berapa lama data tagihan disimpan?",

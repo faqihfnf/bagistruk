@@ -28,6 +28,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
+        data-toast-region
         className="pointer-events-none fixed inset-x-0 bottom-4 z-50 mx-auto w-full max-w-110 px-4"
       >
         {toast && (

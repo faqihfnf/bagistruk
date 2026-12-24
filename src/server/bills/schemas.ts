@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_PARTICIPANTS } from "@/lib/bill-draft";
 import { isValidQrisPayload } from "@/lib/qris";
 import { isObjectKeyFor, type UploadPurpose } from "@/lib/uploads";
 
@@ -62,7 +63,7 @@ export const createBillSchema = z
         })
       )
       .min(1, "Minimal satu peserta.")
-      .max(50),
+      .max(MAX_PARTICIPANTS),
     assignments: z
       .array(
         z.object({

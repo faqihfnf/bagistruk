@@ -41,7 +41,7 @@ async function accessFor(
   expiresAt = new Date("2027-03-24T05:00:00Z"),
   userId: string | null = null
 ) {
-  return { id: "bill-1", hostSecretHash: await hashHostToken(token), expiresAt, userId };
+  return { id: "bill-1", hostSecretHash: await hashHostToken(token), expiresAt, userId, ownerTone: null };
 }
 
 /** Auth from the manage link alone, with nobody signed in. */
@@ -149,6 +149,12 @@ describe("owner access", () => {
     const managed = await getManagedBill("makan-abcd2345", bySession("user-1"), now);
     expect(managed.bill.slug).toBe(billRecord().slug);
     expect(managed.grantedBy).toBe("account");
+    expect(managed.defaultTone).toBe("santai");
+  });
+
+  it("starts WhatsApp reminders in the owner's preferred tone", async () => {
+    repo.findBillAccess.mockResolvedValue({ ...(await accessFor("rahasia", undefined, "user-1")), ownerTone: "formal" });
+    expect((await getManagedBill("makan-abcd2345", byToken("rahasia"), now)).defaultTone).toBe("formal");
   });
 
   it("checks a valid token before touching the session", async () => {

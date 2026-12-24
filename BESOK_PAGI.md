@@ -1,6 +1,6 @@
 # Besok Pagi: Panduan Lanjut BagiStruk
 
-Ringkasnya: Phase 1 sampai 4 selesai dalam 8 PR, semuanya di-merge dengan `gh pr merge --merge --delete-branch` setelah CI hijau. `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` lulus dengan `.env` kosong. Alur lengkap sudah diuji end-to-end di browser terhadap Postgres sungguhan (PGlite), tetapi **belum pernah menyentuh Neon, R2, dan Sumopod asli** karena kredensialnya belum ada. Bagian 5 adalah daftar yang perlu dicek pertama kali.
+Ringkasnya: MVP (Phase 1 sampai 4) selesai dalam 8 PR, rate limit di PR #9, lalu v2 dalam 4 PR (#10 sampai #13): landing page, login Better Auth, dashboard riwayat struk, rekening & QRIS tersimpan, grup teman, serta pengaturan & kuota. Semua PR di-merge dengan `gh pr merge --merge --delete-branch` setelah CI hijau. `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` lulus dengan `.env` kosong. Alur lengkap sudah diuji end-to-end di browser terhadap Postgres sungguhan (PGlite), tetapi **belum pernah menyentuh Neon, R2, Sumopod, Google OAuth, dan Resend asli** karena kredensialnya belum ada. Bagian 6 adalah daftar yang perlu dicek pertama kali.
 
 ## 1. Variabel `.env` yang perlu diisi
 
@@ -18,8 +18,16 @@ Salin dulu: `Copy-Item .env.example .env` (PowerShell) atau `cp .env.example .en
 | `SUMOPOD_BASE_URL` | Tidak | | Default `https://ai.sumopod.com/v1`. |
 | `SUMOPOD_VISION_MODEL` | Tidak | Daftar model Sumopod | Default `gemini-2.5-flash`. Pastikan nama model ini ada di akunmu. |
 | `PUBLIC_APP_URL` | Tidak | | Biarkan kosong untuk lokal. Isi URL produksi (`https://...`) hanya kalau domain di belakang proxy. |
+| `BETTER_AUTH_SECRET` | Ya | Buat sendiri: `openssl rand -base64 32` | Minimal 32 karakter. Mengganti nilainya membuat semua sesi login keluar. |
+| `BETTER_AUTH_URL` | Produksi | URL publik aplikasi, mis. `https://bagistruk.example` | Kosong untuk lokal (origin diambil dari request). Di produksi isi sebagai variabel Worker; tanpa ini Better Auth mencetak peringatan "Base URL is not set" dan callback Google bisa salah alamat. |
+| `GOOGLE_CLIENT_ID` | Tidak | Google Cloud Console, lihat bagian 4 | Isi berpasangan dengan secret. Keduanya kosong = tombol Google disembunyikan. |
+| `GOOGLE_CLIENT_SECRET` | Tidak | Client OAuth yang sama | |
+| `RESEND_API_KEY` | Produksi | resend.com > API Keys | Untuk email link masuk. Kosong saat `npm run dev` = link dicetak di terminal; di `next start` atau produksi login email dimatikan dengan pesan yang jelas. |
+| `EMAIL_FROM` | Produksi | Alamat di domain yang sudah diverifikasi di Resend | Format `BagiStruk <login@domainmu.com>`. Isi berpasangan dengan `RESEND_API_KEY`. |
 
-Variabel yang kosong tidak membuat build gagal. Fitur terkait menampilkan pesan, misalnya "Database Neon belum dikonfigurasi di server. Isi DATABASE_URL di file .env lalu jalankan ulang server."
+Variabel yang kosong tidak membuat build gagal. Fitur terkait menampilkan pesan, misalnya "Database Neon belum dikonfigurasi di server. Isi DATABASE_URL di file .env lalu jalankan ulang server." Kalau hanya satu dari pasangan Google atau Resend yang diisi, halaman login menyebut variabel mana yang kurang.
+
+Login butuh minimal satu cara masuk: Google, atau email lewat Resend (atau terminal saat `npm run dev`).
 
 ## 2. Perintah (copy-paste)
 
@@ -31,10 +39,12 @@ npm run db:migrate
 npm run dev
 ```
 
-- `npm run db:migrate` menerapkan `drizzle/0000_init.sql` dan mencatatnya di tabel `__drizzle_migrations`. Ini pilihan yang disarankan.
+- `npm run db:migrate` menerapkan `drizzle/0000_init.sql` dan `drizzle/0001_v2_auth_dashboard.sql` (tabel Better Auth, `bills.user_id`, rekening tersimpan, grup, catatan scan) lalu mencatatnya di tabel `__drizzle_migrations`. Ini pilihan yang disarankan. Database yang sudah memakai 0000 cukup menjalankan perintah yang sama; hanya 0001 yang diterapkan, dan tagihan lama tetap ada tanpa pemilik.
 - Alternatif cepat tanpa riwayat migrasi: `npm run db:push`. Pilih salah satu untuk satu database, jangan dicampur.
 - Cek isi tabel: `npm run db:studio`.
 - Jalankan Worker lokal di `workerd` (lebih mirip produksi): buat `.dev.vars` berisi variabel yang sama, lalu `npm run preview`.
+- Tanpa Resend, link masuk muncul di terminal `npm run dev` sebagai baris `[auth] Link masuk untuk ...`. Buka link itu di browser yang sama.
+- Tes dari HP lewat Wi-Fi (`http://192.168.x.x:3000`) jalan dengan `npm run dev`. Dengan `npm run start` lewat http biasa, cookie login ditandai `Secure` sehingga HP tidak menyimpannya dan login terlihat gagal; pakai https (mis. tunnel) untuk tes seperti itu.
 
 ## 3. Setup Cloudflare R2 (sekali saja)
 
@@ -54,7 +64,23 @@ npm run dev
 
 3. **Object lifecycle rule**: hapus objek **30 hari** setelah dibuat (wajib menurut PRD). Tagihan juga kedaluwarsa setelah 30 hari, jadi link yang masih aktif tidak pernah menunjuk gambar yang sudah terhapus. Teks di layar upload ("dihapus otomatis setelah 30 hari") baru benar setelah aturan ini dipasang.
 
-## 4. Deploy ke Cloudflare (opsional)
+## 4. Setup Google OAuth dan Resend (sekali saja)
+
+**Google** (opsional, bisa menyusul):
+
+1. Google Cloud Console > APIs & Services > OAuth consent screen: isi nama aplikasi dan email dukungan. Scope bawaan (`openid`, `email`, `profile`) cukup.
+2. Credentials > Create credentials > OAuth client ID > **Web application**.
+3. Authorized JavaScript origins: `http://localhost:3000` dan origin produksi.
+4. Authorized redirect URIs: `http://localhost:3000/api/auth/callback/google` dan `https://DOMAIN-PRODUKSIMU/api/auth/callback/google`.
+5. Salin Client ID dan Client secret ke `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET`. Selama aplikasi masih berstatus "Testing", hanya akun yang didaftarkan sebagai test user yang bisa masuk.
+
+**Resend** (wajib di produksi kalau login email dipakai):
+
+1. Tambahkan dan verifikasi domain pengirim di Resend (record DNS SPF/DKIM).
+2. Buat API key dengan izin "Sending access".
+3. Isi `RESEND_API_KEY`, dan `EMAIL_FROM` dengan alamat di domain itu. Link masuk berlaku 10 menit dan hanya bisa dipakai sekali.
+
+## 5. Deploy ke Cloudflare (opsional)
 
 OpenNext membundel semua file `.env*` ke dalam Worker saat build. Jadi isi secret lewat Wrangler, dan sebaiknya deploy dari salinan repo tanpa `.env` (atau terima bahwa isinya ikut ke bundle Worker di akunmu).
 
@@ -65,18 +91,23 @@ npx wrangler secret put R2_ACCOUNT_ID
 npx wrangler secret put R2_ACCESS_KEY_ID
 npx wrangler secret put R2_SECRET_ACCESS_KEY
 npx wrangler secret put SUMOPOD_API_KEY
+npx wrangler secret put BETTER_AUTH_SECRET
+npx wrangler secret put GOOGLE_CLIENT_SECRET
+npx wrangler secret put RESEND_API_KEY
 npm run deploy
 ```
 
-Lalu isi `R2_BUCKET_NAME` sebagai variabel biasa di dashboard Worker, dan tambahkan domain Worker ke `AllowedOrigins` CORS R2. Nilai di Worker selalu menang atas nilai `.env` yang terbundel.
+Lalu isi variabel biasa di dashboard Worker: `R2_BUCKET_NAME`, `BETTER_AUTH_URL` (URL produksi), `GOOGLE_CLIENT_ID`, dan `EMAIL_FROM`. Tambahkan domain Worker ke `AllowedOrigins` CORS R2 dan ke redirect URI Google. Nilai di Worker selalu menang atas nilai `.env` yang terbundel.
+
+**Ukuran Worker**: build terakhir 11.361 KiB, gzip 2.686 KiB. Batas paket Workers Free adalah 3 MiB setelah gzip (paket berbayar 10 MiB). Sisa ruang sekitar 390 KiB; kalau deploy ditolak karena ukuran, pindah ke paket berbayar atau kurangi dependensi.
 
 Rate limit ikut terpasang otomatis saat deploy dari bagian `ratelimits` di `wrangler.jsonc`, tanpa langkah di dashboard. Kalau akun Cloudflare-mu sudah memakai `namespace_id` `1001` atau `1002` untuk Worker lain, ganti angkanya. Worker yang memakai `namespace_id` yang sama berbagi hitungan.
 
-## 5. Checklist tes manual
+## 6. Checklist tes manual
 
 Cek dulu tiga integrasi yang belum pernah tersentuh:
 
-- [ ] **R2 upload**: pilih foto struk di `/`. Kalau gagal, buka DevTools > Network dan lihat request `PUT` ke `*.r2.cloudflarestorage.com`. Error CORS berarti langkah 3.2. Status 403 `SignatureDoesNotMatch` berarti presigned URL perlu disesuaikan (URL menandatangani `content-type` dan `content-length`); kabari saya beserta isi respons XML-nya.
+- [ ] **R2 upload**: masuk, lalu pilih foto struk di `/dashboard/new`. Kalau gagal, buka DevTools > Network dan lihat request `PUT` ke `*.r2.cloudflarestorage.com`. Error CORS berarti langkah 3.2. Status 403 `SignatureDoesNotMatch` berarti presigned URL perlu disesuaikan (URL menandatangani `content-type` dan `content-length`); kabari saya beserta isi respons XML-nya.
 - [ ] **Sumopod**: struk terbaca jadi daftar menu. "Kunci API Sumopod ditolak" berarti `SUMOPOD_API_KEY` salah. "Kuota pemindai struk sedang penuh" berarti kena batas 429. "Layanan pemindai struk sedang bermasalah (status 400/404)" biasanya berarti nama model salah, jadi cek `SUMOPOD_VISION_MODEL`. Isi respons Sumopod tercatat di log terminal `npm run dev`.
 - [ ] **Neon**: menerbitkan tagihan berhasil dan membuka halaman kelola.
 
@@ -94,9 +125,25 @@ Lalu alur lengkap:
 - [ ] **QRIS bernominal**: dari HP lain, scan QR di kartu teman dengan aplikasi bank/e-wallet. Nominal terisi dan nama merchant benar. **Batalkan sebelum konfirmasi bayar** kalau hanya tes. Kalau aplikasi menolak, "Tampilkan QRIS Asli" harus menampilkan gambar QRIS asli.
 - [ ] **Saya Sudah Bayar**: lampirkan foto bukti, status jadi MENUNGGU dan tetap setelah reload. Di halaman kelola, "Lihat bukti" menampilkan foto. "Tandai Lunas" membuat teman melihat LUNAS setelah reload; "Belum masuk" mengembalikan ke BELUM BAYAR.
 - [ ] **Ingatkan via WA**: ganti nada Formal/Santai/Bercanda. Tombol membuka WhatsApp dengan nominal tepat dan link tagihan. "Salin Ringkasan Grup" menyalin rekap semua orang.
-- [ ] **Rate limit**: scan struk 6 kali dalam satu menit. Scan ke-6 menampilkan "Terlalu banyak pemindaian struk dari jaringanmu..." dan Sumopod tidak dipanggil. Setelah 1 menit, scan jalan lagi. Di `npm run dev` hitungannya disimpan di memori proses, jadi restart server juga mengosongkannya.
+- [ ] **Rate limit**: scan struk 6 kali dalam satu menit dengan akun yang sama. Scan ke-6 menampilkan "Terlalu banyak pemindaian struk dalam satu menit..." dan Sumopod tidak dipanggil. Setelah 1 menit, scan jalan lagi. Di `npm run dev` hitungannya disimpan di memori proses, jadi restart server juga mengosongkannya.
 
-## 6. Ringkasan PR
+Fitur v2:
+
+- [ ] **Landing** (`/`): rapi di HP dan desktop; "Mulai gratis" membawa ke login lalu ke `/dashboard/new`.
+- [ ] **Login email**: link dari email (atau terminal) membuka dashboard. Link yang sama dipakai lagi menampilkan "Link masuk tidak berlaku".
+- [ ] **Login Google**: tombol hanya muncul kalau kedua variabel Google terisi. Setelah memilih akun, kembali ke halaman yang dituju. Di Pengaturan muncul "Google terhubung".
+- [ ] **Halaman teman tetap tanpa login**: buka `/b/[slug]` di jendela private. Rincian, salin, QRIS, dan "Saya Sudah Bayar" jalan tanpa masuk.
+- [ ] **Riwayat struk** (`/dashboard`): tagihan yang baru diterbitkan muncul dengan progres lunas. Statistik "Belum kembali" tidak menghitung tagihan kedaluwarsa. Filter, pencarian, dan "Salin link" jalan.
+- [ ] **Kelola tanpa tautan pribadi**: dari dashboard tekan "Kelola". Halaman kelola terbuka lewat akunmu walau browser tidak punya token. Akun lain yang membuka halaman kelola tagihanmu mendapat "Tagihan ini dibuat dari akun lain".
+- [ ] **Hapus struk**: konfirmasi, lalu link tagihan jadi 404. Di R2, foto struk, QRIS, dan bukti transfer tagihan itu ikut hilang.
+- [ ] **Rekening & QRIS**: rekening pertama otomatis jadi UTAMA. "Jadikan utama" memindahkan label. Menghapus yang utama menjadikan rekening tertua sebagai utama. QRIS dinamis ditolak.
+- [ ] **Isi otomatis di langkah 3**: buat tagihan baru, form tujuan transfer sudah terisi rekening utama. Tombol "Pakai yang tersimpan" mengganti isinya; QRIS tersimpan mengisi bagian QRIS.
+- [ ] **Grup teman**: buat grup dari nama dipisah koma, tambah dan keluarkan anggota. Di langkah 3, "+ Nama grup" menambahkan anggota yang belum ada (nama yang sama tidak dobel, huruf besar-kecil diabaikan).
+- [ ] **Nada pengingat bawaan**: ganti di Pengaturan, lalu buka halaman kelola tagihan. Nada yang sama sudah terpilih.
+- [ ] **Kuota scan**: Pengaturan menampilkan "X / 20 scan" dan tanggal reset (tanggal 1, WIB). Scan yang gagal tidak mengurangi kuota. Saat habis, layar scan menyembunyikan tombol foto dan mengarahkan ke isi manual.
+- [ ] **Keluar**: tombol "Keluar dari akun" di Pengaturan, lalu `/dashboard` kembali meminta login.
+
+## 7. Ringkasan PR
 
 | PR | Branch | Isi |
 | :--- | :--- | :--- |
@@ -108,10 +155,15 @@ Lalu alur lengkap:
 | #6 | `feat/ui-assign-and-payment` | Layar 3: chip peserta sticky, tap-to-assign dengan `÷N`, aturan terbit, form tujuan transfer, baca QRIS dengan `jsqr` + validasi CRC di server. |
 | #7 | `feat/public-bill-and-host-manage` | Layar 4A `/b/[slug]` + Open Graph dinamis, QRIS statis ke dinamis + "Tampilkan QRIS Asli", klaim bayar dengan bukti; Layar 4B `/b/[slug]/manage` dengan status, bukti, pengingat WA tiga nada, ringkasan grup. |
 | #8 | `chore/qa-polish-and-docs` | Audit mobile 375 sampai 430 px dan anti-slop, umur tagihan diselaraskan ke 30 hari, perbaikan target sentuh header, README, dokumen ini. |
+| #9 | `feat/rate-limit-api` | Rate limit `/api/receipts/parse` dan `/api/uploads` lewat binding Workers Rate Limiting, dengan cadangan di memori untuk lokal. |
+| #10 | `feat/auth-and-schema` | Perubahan `layout.tsx` darimu, referensi mockup v2, skema v2 + migrasi `0001` (offline), env Better Auth/Google/Resend yang lazy, Better Auth dengan adapter Drizzle (Google + magic link). |
+| #11 | `feat/landing-and-login` | Landing page responsif, halaman login, `/dashboard/new` wajib login, tagihan tercatat atas nama akun, scan dan upload struk wajib login (bukti transfer teman tetap tanpa login). |
+| #12 | `feat/dashboard-history` | Dashboard riwayat struk (statistik, filter, cari, hapus beserta gambar R2), shell dashboard, akses halaman kelola lewat akun pemilik. |
+| #13 | `feat/payments-groups-settings` | Rekening & QRIS tersimpan, grup teman, pengaturan (profil, kuota 20 scan/bulan, nada WA bawaan, keluar), isi otomatis dan preset grup di langkah 3, FAQ kuota. |
 
 Tidak ada PR yang perlu di-merge lokal; `gh` sudah login dan semua merge lewat GitHub.
 
-## 7. Catatan, keputusan, dan isu terbuka
+## 8. Catatan, keputusan, dan isu terbuka
 
 **Cara verifikasi tanpa kredensial.** Selain unit test, alur lengkap (scan, koreksi, bagi, terbit, teman bayar, Host konfirmasi) dijalankan dengan Playwright di 375, 390, 414, dan 430 px terhadap `next start`. Database diganti server lokal yang meniru protokol HTTP Neon di atas PGlite, dengan migrasi asli diterapkan. R2 dicegat di browser, dan Sumopod dibalas dengan struk contoh. Hasilnya: overflow horizontal 0 px, tidak ada target sentuh di bawah 44 px, tidak ada error konsol, total 4 orang pas Rp162.500, dan QR bernominal ter-decode dengan tag `54` serta CRC yang benar. Worker hasil build juga dicoba di `workerd` (`npm run preview`): semua halaman dan gambar Open Graph jalan, dan API membalas 503 `ENV_MISSING`. Skrip uji ini ada di folder sementara, bukan di repo.
 
@@ -122,11 +174,18 @@ Tidak ada PR yang perlu di-merge lokal; `gh` sudah login dan semua merge lewat G
 - Tagihan kedaluwarsa **30 hari** setelah dibuat, mengikuti lifecycle R2. Setelah itu rincian tetap bisa dibuka, tetapi klaim bayar dikunci dan gambar tidak ditampilkan.
 - Link `wa.me` tidak berisi nomor HP karena skema tidak menyimpan nomor peserta. WhatsApp akan meminta Host memilih chat.
 - Setelah terbit, Host diarahkan dengan navigasi penuh, supaya token `#t=` pasti terbaca. Token baru disimpan di browser setelah server menerimanya.
-- **Rate limit per IP**: `/api/receipts/parse` 5 kali per menit, `/api/uploads` 20 kali per menit. Batas upload sengaja longgar karena satu meja di Wi-Fi restoran yang sama bisa mengunggah bukti transfer bersamaan. Lewat batas, API membalas 429 `RATE_LIMITED` dengan `Retry-After: 60`, dan layar menampilkan pesannya beserta tombol coba lagi atau isi manual. Di Cloudflare hitungannya memakai binding Workers Rate Limiting. Di `next dev`, `next start`, dan test, hitungannya memakai penghitung di memori proses dengan angka yang sama. Angka ada di `src/server/rate-limit.ts`, dan test akan gagal kalau `wrangler.jsonc` tidak sama. Alamat IPv6 dihitung per blok /64, karena satu perangkat biasanya memegang satu blok penuh dan bisa berganti alamat di dalamnya.
+- **Host wajib login sejak v2.** `/` sekarang landing page, alur scan pindah ke `/dashboard/new`, dan `POST /api/bills`, `/api/receipts/parse`, serta upload struk/QRIS butuh sesi. Teman yang ditagih tetap tidak perlu login, termasuk saat mengunggah bukti transfer.
+- **Tagihan lama (sebelum v2)** tidak punya pemilik, jadi tidak muncul di dashboard dan hanya bisa dikelola lewat tautan kelola pribadinya. Hapus juga hanya untuk tagihan milik akun.
+- **Akses halaman kelola**: token di tautan pribadi tetap berlaku. Kalau token tidak ada atau salah, akun pemilik yang sedang login juga diterima. Akun lain mendapat 403, supaya halaman tidak menyuruh login ulang.
+- **Kuota scan AI**: 20 per akun per bulan kalender WIB, dihitung dari tabel `receipt_scans`. Kuota diambil sebelum Sumopod dipanggil dan dikembalikan kalau scan gagal, jadi hanya scan yang menghasilkan struk yang terhitung. Isi manual tidak dibatasi. Tidak ada janji "Paket Pro" di UI.
+- **Rekening tersimpan**: maksimal 10 per akun, satu utama (dijaga unique index di database). QRIS disimpan sebagai kode payload saja, bukan gambar, karena gambar di R2 terhapus setelah 30 hari. Grup: maksimal 20 per akun, 50 anggota per grup.
+- **Rate limit**: `/api/receipts/parse` 5 kali per menit **per akun** (sejak v2), `/api/uploads` 20 kali per menit per IP. Batas upload sengaja longgar karena satu meja di Wi-Fi restoran yang sama bisa mengunggah bukti transfer bersamaan. Lewat batas, API membalas 429 `RATE_LIMITED` dengan `Retry-After: 60`, dan layar menampilkan pesannya beserta tombol coba lagi atau isi manual. Di Cloudflare hitungannya memakai binding Workers Rate Limiting. Di `next dev`, `next start`, dan test, hitungannya memakai penghitung di memori proses dengan angka yang sama. Angka ada di `src/server/rate-limit.ts`, dan test akan gagal kalau `wrangler.jsonc` tidak sama. Alamat IPv6 dihitung per blok /64, karena satu perangkat biasanya memegang satu blok penuh dan bisa berganti alamat di dalamnya.
 
 **Isu terbuka (belum dikerjakan):**
 
-- **Rate limit hanya per IP dan tidak presisi.** Cloudflare menghitung terpisah di tiap lokasi data center dan hitungannya bisa sedikit telat, jadi jumlah yang lolos bisa melebihi batas. Pengguna operator seluler yang berbagi satu IP (CGNAT) juga berbagi jatah. Batas ini menghentikan spam dari satu sumber, bukan serangan dari banyak IP. Untuk melindungi tagihan Sumopod, pasang juga batas pemakaian di akun Sumopod kalau tersedia, atau tambahkan Turnstile di tombol scan.
+- **Rate limit tidak presisi.** Cloudflare menghitung terpisah di tiap lokasi data center dan hitungannya bisa sedikit telat, jadi jumlah yang lolos bisa melebihi batas. Upload masih per IP, jadi pengguna operator seluler yang berbagi satu IP (CGNAT) berbagi jatah. Untuk scan, batas per akun ditambah kuota bulanan sudah membatasi biaya Sumopod per orang, tetapi orang yang membuat banyak akun email tetap bisa memakai lebih. Pasang juga batas pemakaian di akun Sumopod kalau tersedia.
+- **Kuota bisa lewat satu atau dua scan** kalau beberapa scan dikirim bersamaan tepat di slot terakhir. Batas 5 scan per menit membuat selisihnya kecil.
+- **Rate limit bawaan Better Auth** (mis. permintaan link masuk) disimpan di memori. Di Workers, memori itu per isolate, jadi batasnya longgar. Kalau spam email login jadi masalah, pindahkan ke penyimpanan database (opsi `rateLimit.storage` Better Auth, butuh tabel tambahan) atau tambahkan Turnstile di form login.
 - Siapa pun yang memegang link tagihan bisa menandai peserta mana pun sebagai MENUNGGU. Ini sesuai desain tanpa login; status LUNAS hanya bisa diberikan Host.
 - Gambar Open Graph memakai font bawaan `next/og` (tanpa huruf tebal). Bisa dipercantik dengan membundel file font.
 - **Windows**: Vitest kadang gagal acak ("Cannot read properties of undefined (reading 'config')" atau "no tests") bila dijalankan dari Git Bash, yang membuka folder sebagai `d:\` huruf kecil. Jalankan `npm test` dari PowerShell atau terminal VS Code (`D:\`). CI Linux selalu hijau.

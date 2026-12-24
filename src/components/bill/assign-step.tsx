@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { useToast } from "@/components/ui/toast";
 import {
+  MAX_PARTICIPANTS,
   createDraftId,
   publishProblems,
   summarizeDraft,
@@ -15,18 +16,23 @@ import {
 } from "@/lib/bill-draft";
 import { errorMessage } from "@/lib/client/api";
 import { createBill } from "@/lib/client/endpoints";
+import { membersToAdd, type SavedGroup, type ScanPresets } from "@/lib/saved-presets";
 import { AssignItemList } from "./assign-item-list";
+import { GroupPresets } from "./group-presets";
 import { ParticipantBar } from "./participant-bar";
 import { PaymentForm } from "./payment-form";
 
 interface AssignStepProps {
   draft: BillDraft;
   dispatch: Dispatch<DraftAction>;
+  /** Saved groups and payment methods; null when they failed to load (see presetsError). */
+  presets: ScanPresets | null;
+  presetsError: string | null;
   onBack: () => void;
   onPublished: (slug: string, hostToken: string) => void;
 }
 
-export function AssignStep({ draft, dispatch, onBack, onPublished }: AssignStepProps) {
+export function AssignStep({ draft, dispatch, presets, presetsError, onBack, onPublished }: AssignStepProps) {
   const toast = useToast();
   const [selectedId, setSelectedId] = useState<string | null>(draft.participants[0]?.id ?? null);
   const [publishing, setPublishing] = useState(false);
@@ -46,6 +52,23 @@ export function AssignStep({ draft, dispatch, onBack, onPublished }: AssignStepP
       return;
     }
     dispatch({ type: "toggleAssignment", itemId, participantId: selected.id });
+  };
+
+  const addGroup = (group: SavedGroup) => {
+    const room = MAX_PARTICIPANTS - draft.participants.length;
+    const names = membersToAdd(
+      draft.participants.map((p) => p.name),
+      group.members,
+      room
+    );
+    if (names.length === 0) {
+      toast(room <= 0 ? `Sudah ${MAX_PARTICIPANTS} peserta, batas satu tagihan.` : `Semua anggota ${group.name} sudah ada.`);
+      return;
+    }
+    const ids = names.map(() => createDraftId());
+    names.forEach((name, index) => dispatch({ type: "addParticipant", id: ids[index], name }));
+    if (!selected) setSelectedId(ids[0]);
+    toast(`${names.length} orang dari ${group.name} ditambahkan`);
   };
 
   async function publish() {
@@ -79,6 +102,14 @@ export function AssignStep({ draft, dispatch, onBack, onPublished }: AssignStepP
         }}
       />
 
+      {presets && <GroupPresets groups={presets.groups} onPick={addGroup} />}
+
+      {presetsError && (
+        <Notice tone="info" title="Rekening dan grup tersimpan belum termuat">
+          {presetsError} Kamu tetap bisa mengisi semuanya manual di halaman ini.
+        </Notice>
+      )}
+
       <div className="space-y-1">
         <h1 className="text-xl font-extrabold tracking-[-0.02em]">Siapa pesan apa?</h1>
         <p className="text-sm text-ink-soft">
@@ -110,7 +141,7 @@ export function AssignStep({ draft, dispatch, onBack, onPublished }: AssignStepP
         </p>
       )}
 
-      <PaymentForm payment={draft.payment} dispatch={dispatch} />
+      <PaymentForm payment={draft.payment} dispatch={dispatch} saved={presets?.payments ?? null} />
 
       {problems.length > 0 && (
         <Notice tone="info" title="Sebelum menerbitkan link">

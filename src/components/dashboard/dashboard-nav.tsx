@@ -39,6 +39,7 @@ export function DashboardBottomNav({ className }: { className?: string }) {
   return (
     <nav
       aria-label="Menu dashboard"
+      data-bottom-nav
       className={cn("sticky bottom-0 z-20 grid border-t-2 border-ink bg-canvas px-2 py-1.5", className)}
       style={{ gridTemplateColumns: `repeat(${DASHBOARD_NAV.length}, minmax(0, 1fr))` }}
     >

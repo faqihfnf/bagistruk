@@ -19,6 +19,7 @@ import {
 } from "@/lib/bill-history";
 import { BillHistoryCard } from "./bill-history-card";
 import { HistoryStatsStrip } from "./history-stats";
+import { PageHeader } from "./page-header";
 
 const FILTERS: Array<{ value: HistoryFilter; label: string }> = [
   { value: "ALL", label: "Semua" },
@@ -54,10 +55,7 @@ export function BillHistory({ bills, truncated, now }: BillHistoryProps) {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Struk saya</h1>
-        <p className="text-sm text-ink-soft">Pantau siapa yang sudah bayar di setiap tagihan yang kamu buat.</p>
-      </div>
+      <PageHeader title="Struk saya" description="Pantau siapa yang sudah bayar di setiap tagihan yang kamu buat." />
 
       <HistoryStatsStrip stats={stats} />
 

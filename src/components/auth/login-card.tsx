@@ -8,7 +8,8 @@ import { Card } from "@/components/ui/card";
 import { TextField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { loginPath } from "@/lib/auth-redirect";
-import { authClient, authErrorMessage } from "@/lib/client/auth-client";
+import { authClient } from "@/lib/client/auth-client";
+import { authErrorMessage } from "@/lib/login-errors";
 import type { LoginMethods } from "@/server/auth/methods";
 import { GoogleIcon } from "./google-icon";
 

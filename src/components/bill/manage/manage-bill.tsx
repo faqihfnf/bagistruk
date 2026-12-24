@@ -66,7 +66,8 @@ export function ManageBill({ slug }: { slug: string }) {
 
   const [token, setToken] = useState(() => tokenFromManageLink(window.location.hash) ?? readHostToken(slug));
   const { state, retry, patchParticipant } = useManagedBill(slug, token);
-  const [tone, setTone] = useState<ReminderTone>("santai");
+  // Null until the host picks one here; until then the owner's saved default applies.
+  const [toneChoice, setTone] = useState<ReminderTone | null>(null);
   const [proofFor, setProofFor] = useState<string | null>(null);
   const toast = useToast();
 
@@ -125,7 +126,8 @@ export function ManageBill({ slug }: { slug: string }) {
     );
   }
 
-  const { bill, media, proofUrls, grantedBy } = state.data;
+  const { bill, media, proofUrls, grantedBy, defaultTone } = state.data;
+  const tone = toneChoice ?? defaultTone;
   const origin = window.location.origin;
   const publicUrl = `${origin}/b/${slug}`;
   const groupSummary = buildGroupSummary({

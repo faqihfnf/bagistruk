@@ -1,6 +1,7 @@
 import { BILL_HISTORY_LIMIT, type BillSummary } from "@/lib/bill-history";
 import { buildBillView, type BillView, type PaymentStatus } from "@/lib/bill-view";
 import { calculateSplit } from "@/lib/split-calculator";
+import type { ReminderTone } from "@/lib/wa-reminder";
 import { MissingEnvError } from "@/server/env";
 import { generateHostToken, hashHostToken, verifyHostToken } from "@/server/host-token";
 import { HttpError } from "@/server/http";
@@ -42,6 +43,8 @@ export interface ManagedBillPayload extends PublicBillPayload {
   proofUrls: Record<string, string>;
   /** "account" means the owner got in by being signed in, so the browser may hold no valid token. */
   grantedBy: HostGrant;
+  /** Starting tone for WhatsApp reminders, from the owner's settings. */
+  defaultTone: ReminderTone;
 }
 
 export type HostGrant = "token" | "account";
@@ -207,7 +210,7 @@ export async function getManagedBill(
   auth: HostAuth,
   now: Date = new Date()
 ): Promise<ManagedBillPayload> {
-  const { grantedBy } = await requireHost(slug, auth);
+  const { access, grantedBy } = await requireHost(slug, auth);
   const bill = await loadBill(slug);
   const media = await resolveMedia(bill, now);
 
@@ -222,7 +225,7 @@ export async function getManagedBill(
     }
   }
 
-  return { bill: buildBillView(bill, now), media, proofUrls, grantedBy };
+  return { bill: buildBillView(bill, now), media, proofUrls, grantedBy, defaultTone: access.ownerTone ?? "santai" };
 }
 
 export async function claimPayment(

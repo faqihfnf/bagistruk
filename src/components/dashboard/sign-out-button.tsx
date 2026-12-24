@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { authClient, authErrorMessage } from "@/lib/client/auth-client";
+import { authClient } from "@/lib/client/auth-client";
+import { authErrorMessage } from "@/lib/login-errors";
 
 export function SignOutButton({ className }: { className?: string }) {
   const router = useRouter();
@@ -31,16 +32,9 @@ export function SignOutButton({ className }: { className?: string }) {
   };
 
   return (
-    <Button
-      size="sm"
-      variant="muted"
-      onClick={() => void signOut()}
-      loading={busy}
-      loadingLabel="Keluar..."
-      className={className}
-    >
+    <Button variant="danger" onClick={() => void signOut()} loading={busy} loadingLabel="Keluar..." className={className}>
       <LogOut aria-hidden="true" className="size-4" />
-      Keluar
+      Keluar dari akun
     </Button>
   );
 }
