@@ -4,6 +4,8 @@ import { HttpError } from "@/server/http";
 
 const requireSessionUser = vi.hoisted(() => vi.fn());
 vi.mock("@/server/auth/session", () => ({ requireSessionUser }));
+const quota = vi.hoisted(() => ({ reserveScan: vi.fn(), refundScan: vi.fn() }));
+vi.mock("@/server/account/service", () => quota);
 
 const host = (id = "user-1") => ({ id, name: "Host", email: `${id}@example.com`, image: null });
 
@@ -28,6 +30,8 @@ describe("POST /api/receipts/parse", () => {
     vi.unstubAllGlobals();
     clearMemoryRateLimits();
     requireSessionUser.mockReset().mockResolvedValue(host());
+    quota.reserveScan.mockReset().mockResolvedValue("scan-1");
+    quota.refundScan.mockReset().mockResolvedValue(undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
@@ -51,9 +55,25 @@ describe("POST /api/receipts/parse", () => {
       expect(sumopod).not.toHaveBeenCalled();
     });
 
-    it("rejects payloads that are not image data URLs", async () => {
+    it("rejects payloads that are not image data URLs without using the quota", async () => {
       const response = await post({ imageDataUrl: "https://example.com/struk.jpg" });
       expect(response.status).toBe(400);
+      expect(quota.reserveScan).not.toHaveBeenCalled();
+    });
+
+    it("answers 429 without calling Sumopod once the monthly quota is used up", async () => {
+      const sumopod = vi.fn();
+      vi.stubGlobal("fetch", sumopod);
+      quota.reserveScan.mockRejectedValue(
+        new HttpError(429, "QUOTA_EXCEEDED", "Kuota 20 scan AI bulan ini sudah habis.", { headers: { "Retry-After": "3600" } })
+      );
+
+      const response = await post({ imageDataUrl: image });
+      expect(response.status).toBe(429);
+      expect(response.headers.get("Retry-After")).toBe("3600");
+      expect((await response.json()).error.code).toBe("QUOTA_EXCEEDED");
+      expect(sumopod).not.toHaveBeenCalled();
+      expect(quota.reserveScan).toHaveBeenCalledWith("user-1");
     });
 
     it("returns the validated receipt", async () => {
@@ -74,13 +94,15 @@ describe("POST /api/receipts/parse", () => {
       expect(response.status).toBe(200);
       expect(receipt.items[0].confidence).toBe("low");
       expect(receipt.discounts[0]).toEqual({ label: "Promo", amount: 6000, allocation: "proportional" });
+      expect(quota.refundScan).not.toHaveBeenCalled();
     });
 
-    it("answers 422 when nothing on the image could be read", async () => {
+    it("answers 422 when nothing on the image could be read, and gives the scan back", async () => {
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(aiReply({ items: [] })));
       const response = await post({ imageDataUrl: image });
       expect(response.status).toBe(422);
       expect((await response.json()).error.code).toBe("AI_UNREADABLE");
+      expect(quota.refundScan).toHaveBeenCalledWith("scan-1");
     });
 
     it("answers 502 with a key hint when Sumopod rejects the API key", async () => {
@@ -123,6 +145,7 @@ describe("POST /api/receipts/parse", () => {
       vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("timeout", "TimeoutError")));
       const response = await post({ imageDataUrl: image });
       expect(response.status).toBe(504);
+      expect(quota.refundScan).toHaveBeenCalledWith("scan-1");
     });
   });
 });

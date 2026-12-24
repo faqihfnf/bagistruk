@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SumopodError, parseReceiptWithSumopod } from "@/lib/sumopod-parser";
 import { MAX_UPLOAD_BYTES } from "@/lib/uploads";
+import { refundScan, reserveScan } from "@/server/account/service";
 import { requireSessionUser } from "@/server/auth/session";
 import { getSumopodConfig } from "@/server/env";
 import { HttpError, jsonError, readJsonBody, toErrorResponse } from "@/server/http";
@@ -61,21 +62,26 @@ export async function POST(request: Request) {
     await enforceRateLimit(request, RATE_LIMITS.receiptParse, `user:${host.id}`);
     const { imageDataUrl } = await readJsonBody(request, parseRequestSchema);
 
-    const receipt = await parseReceiptWithSumopod({
-      ...config,
-      imageDataUrl,
-      signal: AbortSignal.timeout(PARSE_TIMEOUT_MS),
-    });
-
-    if (receipt.items.length === 0) {
-      throw new HttpError(
-        422,
-        "AI_UNREADABLE",
-        "Tidak ada menu yang terbaca dari gambar ini. Coba foto yang lebih tajam, atau isi manual."
-      );
+    // The monthly quota is taken before the paid call and given back if no receipt comes out.
+    const scanId = await reserveScan(host.id);
+    try {
+      const receipt = await parseReceiptWithSumopod({
+        ...config,
+        imageDataUrl,
+        signal: AbortSignal.timeout(PARSE_TIMEOUT_MS),
+      });
+      if (receipt.items.length === 0) {
+        throw new HttpError(
+          422,
+          "AI_UNREADABLE",
+          "Tidak ada menu yang terbaca dari gambar ini. Coba foto yang lebih tajam, atau isi manual."
+        );
+      }
+      return Response.json({ receipt }, { headers: { "Cache-Control": "no-store" } });
+    } catch (error) {
+      await refundScan(scanId);
+      throw error;
     }
-
-    return Response.json({ receipt }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof SumopodError) return sumopodErrorResponse(error);
     return toErrorResponse(error, "POST /api/receipts/parse");
