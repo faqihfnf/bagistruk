@@ -70,6 +70,8 @@ npm run deploy
 
 Lalu isi `R2_BUCKET_NAME` sebagai variabel biasa di dashboard Worker, dan tambahkan domain Worker ke `AllowedOrigins` CORS R2. Nilai di Worker selalu menang atas nilai `.env` yang terbundel.
 
+Rate limit ikut terpasang otomatis saat deploy dari bagian `ratelimits` di `wrangler.jsonc`, tanpa langkah di dashboard. Kalau akun Cloudflare-mu sudah memakai `namespace_id` `1001` atau `1002` untuk Worker lain, ganti angkanya. Worker yang memakai `namespace_id` yang sama berbagi hitungan.
+
 ## 5. Checklist tes manual
 
 Cek dulu tiga integrasi yang belum pernah tersentuh:
@@ -92,6 +94,7 @@ Lalu alur lengkap:
 - [ ] **QRIS bernominal**: dari HP lain, scan QR di kartu teman dengan aplikasi bank/e-wallet. Nominal terisi dan nama merchant benar. **Batalkan sebelum konfirmasi bayar** kalau hanya tes. Kalau aplikasi menolak, "Tampilkan QRIS Asli" harus menampilkan gambar QRIS asli.
 - [ ] **Saya Sudah Bayar**: lampirkan foto bukti, status jadi MENUNGGU dan tetap setelah reload. Di halaman kelola, "Lihat bukti" menampilkan foto. "Tandai Lunas" membuat teman melihat LUNAS setelah reload; "Belum masuk" mengembalikan ke BELUM BAYAR.
 - [ ] **Ingatkan via WA**: ganti nada Formal/Santai/Bercanda. Tombol membuka WhatsApp dengan nominal tepat dan link tagihan. "Salin Ringkasan Grup" menyalin rekap semua orang.
+- [ ] **Rate limit**: scan struk 6 kali dalam satu menit. Scan ke-6 menampilkan "Terlalu banyak pemindaian struk dari jaringanmu..." dan Sumopod tidak dipanggil. Setelah 1 menit, scan jalan lagi. Di `npm run dev` hitungannya disimpan di memori proses, jadi restart server juga mengosongkannya.
 
 ## 6. Ringkasan PR
 
@@ -119,10 +122,11 @@ Tidak ada PR yang perlu di-merge lokal; `gh` sudah login dan semua merge lewat G
 - Tagihan kedaluwarsa **30 hari** setelah dibuat, mengikuti lifecycle R2. Setelah itu rincian tetap bisa dibuka, tetapi klaim bayar dikunci dan gambar tidak ditampilkan.
 - Link `wa.me` tidak berisi nomor HP karena skema tidak menyimpan nomor peserta. WhatsApp akan meminta Host memilih chat.
 - Setelah terbit, Host diarahkan dengan navigasi penuh, supaya token `#t=` pasti terbaca. Token baru disimpan di browser setelah server menerimanya.
+- **Rate limit per IP**: `/api/receipts/parse` 5 kali per menit, `/api/uploads` 20 kali per menit. Batas upload sengaja longgar karena satu meja di Wi-Fi restoran yang sama bisa mengunggah bukti transfer bersamaan. Lewat batas, API membalas 429 `RATE_LIMITED` dengan `Retry-After: 60`, dan layar menampilkan pesannya beserta tombol coba lagi atau isi manual. Di Cloudflare hitungannya memakai binding Workers Rate Limiting. Di `next dev`, `next start`, dan test, hitungannya memakai penghitung di memori proses dengan angka yang sama. Angka ada di `src/server/rate-limit.ts`, dan test akan gagal kalau `wrangler.jsonc` tidak sama. Alamat IPv6 dihitung per blok /64, karena satu perangkat biasanya memegang satu blok penuh dan bisa berganti alamat di dalamnya.
 
 **Isu terbuka (belum dikerjakan):**
 
-- **Belum ada rate limit** di `/api/uploads` dan `/api/receipts/parse`. Siapa pun bisa memanggil parse dan menghabiskan kuota Sumopod. Saran sebelum dibagikan luas: aturan Rate Limiting di Cloudflare WAF untuk `/api/*`, atau Turnstile di tombol scan.
+- **Rate limit hanya per IP dan tidak presisi.** Cloudflare menghitung terpisah di tiap lokasi data center dan hitungannya bisa sedikit telat, jadi jumlah yang lolos bisa melebihi batas. Pengguna operator seluler yang berbagi satu IP (CGNAT) juga berbagi jatah. Batas ini menghentikan spam dari satu sumber, bukan serangan dari banyak IP. Untuk melindungi tagihan Sumopod, pasang juga batas pemakaian di akun Sumopod kalau tersedia, atau tambahkan Turnstile di tombol scan.
 - Siapa pun yang memegang link tagihan bisa menandai peserta mana pun sebagai MENUNGGU. Ini sesuai desain tanpa login; status LUNAS hanya bisa diberikan Host.
 - Gambar Open Graph memakai font bawaan `next/og` (tanpa huruf tebal). Bisa dipercantik dengan membundel file font.
 - **Windows**: Vitest kadang gagal acak ("Cannot read properties of undefined (reading 'config')" atau "no tests") bila dijalankan dari Git Bash, yang membuka folder sebagai `d:\` huruf kecil. Jalankan `npm test` dari PowerShell atau terminal VS Code (`D:\`). CI Linux selalu hijau.

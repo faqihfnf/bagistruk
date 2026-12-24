@@ -58,7 +58,7 @@ src/
   hooks/               State draf, scan struk, data halaman kelola
   lib/                 Logika murni: split-calculator, qris, bill-draft, bill-view, money
   lib/client/          Kode khusus browser: fetch API, kompresi, decode QRIS, clipboard
-  server/              Env lazy, R2, token Host, slug, dan layanan tagihan
+  server/              Env lazy, R2, rate limit, token Host, slug, dan layanan tagihan
   db/                  Skema Drizzle dan klien Neon
 drizzle/               Migrasi SQL hasil drizzle-kit
 ```
@@ -78,3 +78,5 @@ npm run deploy
 ```
 
 `R2_BUCKET_NAME` wajib diisi juga, cukup sebagai variabel biasa (bukan secret) di dashboard Worker. `SUMOPOD_BASE_URL` dan `SUMOPOD_VISION_MODEL` punya nilai default di kode, dan `PUBLIC_APP_URL` boleh kosong. Nilai di Worker selalu menang atas nilai dari `.env` yang ikut terbundel.
+
+Rate limit per IP untuk `/api/receipts/parse` (5 per menit) dan `/api/uploads` (20 per menit) dideklarasikan di bagian `ratelimits` di `wrangler.jsonc` dan ikut terpasang saat deploy. Angkanya berasal dari `src/server/rate-limit.ts`; ubah keduanya bersamaan, karena test memeriksa keduanya sama.
