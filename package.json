@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
@@ -27,7 +29,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4.3.3",
-    "@types/node": "^20.19.43",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
@@ -35,11 +37,11 @@
     "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
   },
   "allowScripts": {
     "workerd@1.20261217.1": true,
-    "esbuild@0.18.20": true,
-    "esbuild@0.25.12": true
+    "esbuild@0.28.2": true
   }
 }
