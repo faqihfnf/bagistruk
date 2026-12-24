@@ -10,6 +10,7 @@ export type ApiErrorCode =
   | "CONFLICT"
   | "GONE"
   | "RATE_LIMITED"
+  | "QUOTA_EXCEEDED"
   | "AI_UNAVAILABLE"
   | "AI_UNREADABLE"
   | "INTERNAL";
