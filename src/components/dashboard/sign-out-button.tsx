@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { authClient, authErrorMessage } from "@/lib/client/auth-client";
+import { authClient } from "@/lib/client/auth-client";
+import { authErrorMessage } from "@/lib/login-errors";
 
 export function SignOutButton({ className }: { className?: string }) {
   const router = useRouter();
