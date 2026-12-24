@@ -1,0 +1,288 @@
+import type { ParsedReceipt } from "./sumopod-parser";
+import { calculateSplit, type AllocationMethod } from "./split-calculator";
+
+export const AVATAR_COLORS = [
+  "#FDE047",
+  "#86EFAC",
+  "#93C5FD",
+  "#FDA4AF",
+  "#FDBA74",
+  "#D8B4FE",
+  "#5EEAD4",
+] as const;
+
+export interface DraftItem {
+  id: string;
+  name: string;
+  qty: number;
+  lineTotal: number;
+  confidence: "HIGH" | "LOW";
+}
+
+export interface DraftAdjustment {
+  id: string;
+  type: "FEE" | "DISCOUNT";
+  label: string;
+  amount: number;
+  allocation: AllocationMethod;
+}
+
+export interface DraftParticipant {
+  id: string;
+  name: string;
+  avatarColor: string;
+}
+
+export interface DraftPayment {
+  methodLabel: string;
+  accountNumber: string;
+  accountName: string;
+  qrisPayload: string | null;
+  qrisImageKey: string | null;
+}
+
+export interface BillDraft {
+  title: string;
+  merchantName: string;
+  receiptGrandTotal: number;
+  receiptImageKey: string | null;
+  items: DraftItem[];
+  adjustments: DraftAdjustment[];
+  participants: DraftParticipant[];
+  /** itemId → participantIds sharing that item. */
+  assignments: Record<string, string[]>;
+  payment: DraftPayment;
+}
+
+export const emptyDraft = (): BillDraft => ({
+  title: "",
+  merchantName: "",
+  receiptGrandTotal: 0,
+  receiptImageKey: null,
+  items: [],
+  adjustments: [],
+  participants: [],
+  assignments: {},
+  payment: { methodLabel: "", accountNumber: "", accountName: "", qrisPayload: null, qrisImageKey: null },
+});
+
+/** Works in insecure contexts too (phones testing over LAN http), unlike crypto.randomUUID. */
+export function createDraftId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+const blankItem = (): DraftItem => ({
+  id: createDraftId(),
+  name: "",
+  qty: 1,
+  lineTotal: 0,
+  confidence: "HIGH",
+});
+
+export function draftFromParsedReceipt(
+  receipt: ParsedReceipt,
+  base: Pick<BillDraft, "title" | "receiptImageKey">
+): BillDraft {
+  const toAllocation = (value: "proportional" | "equal"): AllocationMethod =>
+    value === "equal" ? "EQUAL" : "PROPORTIONAL";
+
+  return {
+    ...emptyDraft(),
+    title: base.title,
+    receiptImageKey: base.receiptImageKey,
+    merchantName: receipt.merchant_name,
+    receiptGrandTotal: receipt.receipt_grand_total,
+    items: receipt.items.map((item) => ({
+      id: createDraftId(),
+      name: item.name,
+      qty: item.qty,
+      lineTotal: item.line_total > 0 ? item.line_total : item.unit_price * item.qty,
+      confidence: item.confidence === "low" ? "LOW" : "HIGH",
+    })),
+    adjustments: [
+      ...receipt.fees.map((fee) => ({
+        id: createDraftId(),
+        type: "FEE" as const,
+        label: fee.label,
+        amount: fee.amount,
+        allocation: toAllocation(fee.allocation),
+      })),
+      ...receipt.discounts.map((discount) => ({
+        id: createDraftId(),
+        type: "DISCOUNT" as const,
+        label: discount.label,
+        amount: discount.amount,
+        allocation: toAllocation(discount.allocation),
+      })),
+    ],
+  };
+}
+
+export type DraftAction =
+  | { type: "replace"; draft: BillDraft }
+  | { type: "loadScan"; receipt: ParsedReceipt | null; receiptImageKey: string | null }
+  | { type: "setField"; field: "title" | "merchantName"; value: string }
+  | { type: "setReceiptGrandTotal"; value: number }
+  | { type: "setReceiptImageKey"; key: string | null }
+  | { type: "addItem" }
+  | { type: "updateItem"; id: string; patch: Partial<Omit<DraftItem, "id">> }
+  | { type: "removeItem"; id: string }
+  | { type: "addAdjustment"; adjustmentType: DraftAdjustment["type"] }
+  | { type: "updateAdjustment"; id: string; patch: Partial<Omit<DraftAdjustment, "id" | "type">> }
+  | { type: "removeAdjustment"; id: string }
+  | { type: "addParticipant"; id: string; name: string }
+  | { type: "removeParticipant"; id: string }
+  | { type: "toggleAssignment"; itemId: string; participantId: string }
+  | { type: "shareAllItemsEqually" }
+  | { type: "setPayment"; patch: Partial<DraftPayment> };
+
+export function draftReducer(draft: BillDraft, action: DraftAction): BillDraft {
+  switch (action.type) {
+    case "replace":
+      return action.draft;
+    case "loadScan": {
+      const base = { title: draft.title, receiptImageKey: action.receiptImageKey };
+      if (action.receipt) return draftFromParsedReceipt(action.receipt, base);
+      return { ...emptyDraft(), ...base, items: [blankItem()] };
+    }
+    case "setField":
+      return { ...draft, [action.field]: action.value };
+    case "setReceiptGrandTotal":
+      return { ...draft, receiptGrandTotal: action.value };
+    case "setReceiptImageKey":
+      return { ...draft, receiptImageKey: action.key };
+    case "addItem":
+      return { ...draft, items: [...draft.items, blankItem()] };
+    case "updateItem":
+      return {
+        ...draft,
+        items: draft.items.map((item) =>
+          item.id === action.id ? { ...item, ...action.patch } : item
+        ),
+      };
+    case "removeItem": {
+      const assignments = { ...draft.assignments };
+      delete assignments[action.id];
+      return { ...draft, items: draft.items.filter((item) => item.id !== action.id), assignments };
+    }
+    case "addAdjustment":
+      return {
+        ...draft,
+        adjustments: [
+          ...draft.adjustments,
+          {
+            id: createDraftId(),
+            type: action.adjustmentType,
+            label: "",
+            amount: 0,
+            allocation: "PROPORTIONAL",
+          },
+        ],
+      };
+    case "updateAdjustment":
+      return {
+        ...draft,
+        adjustments: draft.adjustments.map((adj) =>
+          adj.id === action.id ? { ...adj, ...action.patch } : adj
+        ),
+      };
+    case "removeAdjustment":
+      return { ...draft, adjustments: draft.adjustments.filter((adj) => adj.id !== action.id) };
+    case "addParticipant": {
+      const name = action.name.trim();
+      if (!name) return draft;
+      const avatarColor = AVATAR_COLORS[draft.participants.length % AVATAR_COLORS.length];
+      return { ...draft, participants: [...draft.participants, { id: action.id, name, avatarColor }] };
+    }
+    case "removeParticipant": {
+      const assignments: Record<string, string[]> = {};
+      for (const [itemId, ids] of Object.entries(draft.assignments)) {
+        assignments[itemId] = ids.filter((id) => id !== action.id);
+      }
+      return {
+        ...draft,
+        participants: draft.participants.filter((p) => p.id !== action.id),
+        assignments,
+      };
+    }
+    case "toggleAssignment": {
+      const current = draft.assignments[action.itemId] ?? [];
+      const next = current.includes(action.participantId)
+        ? current.filter((id) => id !== action.participantId)
+        : [...current, action.participantId];
+      return { ...draft, assignments: { ...draft.assignments, [action.itemId]: next } };
+    }
+    case "shareAllItemsEqually": {
+      const everyone = draft.participants.map((p) => p.id);
+      const assignments: Record<string, string[]> = {};
+      for (const item of draft.items) assignments[item.id] = [...everyone];
+      return { ...draft, assignments };
+    }
+    case "setPayment":
+      return { ...draft, payment: { ...draft.payment, ...action.patch } };
+  }
+}
+
+export function summarizeDraft(draft: BillDraft) {
+  return calculateSplit(
+    draft.items.map((item) => ({ id: item.id, name: item.name, lineTotal: item.lineTotal })),
+    draft.adjustments,
+    draft.participants.map((p) => ({ id: p.id, name: p.name })),
+    Object.entries(draft.assignments).flatMap(([billItemId, ids]) =>
+      ids.map((participantId) => ({ billItemId, participantId }))
+    )
+  );
+}
+
+export function reviewProblems(draft: BillDraft): string[] {
+  const problems: string[] = [];
+  if (draft.items.length === 0) problems.push("Tambahkan minimal satu menu.");
+  if (draft.items.some((item) => item.name.trim() === "")) problems.push("Ada menu yang belum diberi nama.");
+  if (draft.adjustments.some((adj) => adj.label.trim() === "")) {
+    problems.push("Ada biaya atau diskon yang belum diberi nama.");
+  }
+  return problems;
+}
+
+export function toCreateBillPayload(draft: BillDraft) {
+  const participantIds = new Set(draft.participants.map((p) => p.id));
+  return {
+    title: draft.title.trim() || draft.merchantName.trim(),
+    merchantName: draft.merchantName.trim() || null,
+    receiptImageKey: draft.receiptImageKey,
+    receiptGrandTotal: draft.receiptGrandTotal,
+    items: draft.items.map((item) => ({
+      clientId: item.id,
+      name: item.name.trim(),
+      qty: item.qty,
+      lineTotal: item.lineTotal,
+      confidence: item.confidence,
+    })),
+    adjustments: draft.adjustments
+      .filter((adj) => adj.amount > 0)
+      .map((adj) => ({
+        type: adj.type,
+        label: adj.label.trim(),
+        amount: adj.amount,
+        allocation: adj.allocation,
+      })),
+    participants: draft.participants.map((p) => ({
+      clientId: p.id,
+      name: p.name,
+      avatarColor: p.avatarColor,
+    })),
+    assignments: draft.items.flatMap((item) =>
+      (draft.assignments[item.id] ?? [])
+        .filter((id) => participantIds.has(id))
+        .map((participantClientId) => ({ itemClientId: item.id, participantClientId }))
+    ),
+    payment: {
+      methodLabel: draft.payment.methodLabel.trim(),
+      accountNumber: draft.payment.accountNumber.trim(),
+      accountName: draft.payment.accountName.trim(),
+      qrisPayload: draft.payment.qrisPayload,
+      qrisImageKey: draft.payment.qrisImageKey,
+    },
+  };
+}

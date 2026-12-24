@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest";
+import { createBillSchema } from "@/server/bills/schemas";
+import {
+  AVATAR_COLORS,
+  draftFromParsedReceipt,
+  draftReducer,
+  emptyDraft,
+  reviewProblems,
+  summarizeDraft,
+  toCreateBillPayload,
+  type BillDraft,
+  type DraftAction,
+} from "./bill-draft";
+import { ParsedReceiptSchema } from "./sumopod-parser";
+
+const gofood = ParsedReceiptSchema.parse({
+  merchant_name: "Ayam Bakar Mas Mono (GoFood)",
+  source_type: "food_delivery_screenshot",
+  items: [
+    { name: "Paket Ayam Bakar", qty: 1, unit_price: 42000, line_total: 42000 },
+    { name: "Es Teh Jumbo", qty: 2, unit_price: 8000, line_total: 0, confidence: "low" },
+  ],
+  fees: [{ label: "Ongkir", amount: 14000, allocation: "equal" }],
+  discounts: [{ label: "Voucher", amount: 20000 }],
+  receipt_grand_total: 52000,
+});
+
+const apply = (draft: BillDraft, ...actions: DraftAction[]) => actions.reduce(draftReducer, draft);
+
+describe("draftFromParsedReceipt", () => {
+  it("maps AI output into editable rows with integer totals", () => {
+    const draft = draftFromParsedReceipt(gofood, { title: "", receiptImageKey: null });
+
+    expect(draft.merchantName).toBe("Ayam Bakar Mas Mono (GoFood)");
+    expect(draft.items.map((item) => [item.name, item.lineTotal, item.confidence])).toEqual([
+      ["Paket Ayam Bakar", 42000, "HIGH"],
+      ["Es Teh Jumbo", 16000, "LOW"],
+    ]);
+    expect(draft.adjustments.map((adj) => [adj.type, adj.allocation])).toEqual([
+      ["FEE", "EQUAL"],
+      ["DISCOUNT", "PROPORTIONAL"],
+    ]);
+    expect(summarizeDraft(draft).computedGrandTotal).toBe(52000);
+  });
+});
+
+describe("draftReducer", () => {
+  it("loads a scan while keeping the title typed during scanning", () => {
+    const typed = draftReducer(emptyDraft(), { type: "setField", field: "title", value: "Ultah Rina" });
+    const scanned = draftReducer(typed, { type: "loadScan", receipt: gofood, receiptImageKey: "k" });
+    const manual = draftReducer(typed, { type: "loadScan", receipt: null, receiptImageKey: null });
+
+    expect(scanned.title).toBe("Ultah Rina");
+    expect(scanned.receiptImageKey).toBe("k");
+    expect(scanned.items).toHaveLength(2);
+    expect(manual.title).toBe("Ultah Rina");
+    expect(manual.items).toHaveLength(1);
+  });
+
+  it("cleans up assignments when a participant or item is removed", () => {
+    const base = draftFromParsedReceipt(gofood, { title: "Makan", receiptImageKey: null });
+    const [ayam, esTeh] = base.items;
+    const draft = apply(
+      base,
+      { type: "addParticipant", id: "rina", name: "  Rina " },
+      { type: "addParticipant", id: "dimas", name: "Dimas" },
+      { type: "toggleAssignment", itemId: ayam.id, participantId: "rina" },
+      { type: "toggleAssignment", itemId: esTeh.id, participantId: "rina" },
+      { type: "toggleAssignment", itemId: esTeh.id, participantId: "dimas" },
+      { type: "removeParticipant", id: "rina" },
+      { type: "removeItem", id: ayam.id }
+    );
+
+    expect(draft.participants).toEqual([{ id: "dimas", name: "Dimas", avatarColor: AVATAR_COLORS[1] }]);
+    expect(draft.assignments).toEqual({ [esTeh.id]: ["dimas"] });
+  });
+
+  it("ignores blank names and can share every item with everyone", () => {
+    const base = draftFromParsedReceipt(gofood, { title: "", receiptImageKey: null });
+    const draft = apply(
+      base,
+      { type: "addParticipant", id: "x", name: "   " },
+      { type: "addParticipant", id: "a", name: "A" },
+      { type: "addParticipant", id: "b", name: "B" },
+      { type: "shareAllItemsEqually" }
+    );
+
+    expect(draft.participants).toHaveLength(2);
+    expect(Object.values(draft.assignments)).toEqual([["a", "b"], ["a", "b"]]);
+    expect(summarizeDraft(draft).participantsTotalSum).toBe(52000);
+  });
+});
+
+describe("reviewProblems", () => {
+  it("blocks continuing with no items or unnamed rows", () => {
+    expect(reviewProblems(emptyDraft())).toEqual(["Tambahkan minimal satu menu."]);
+    const unnamed = apply(emptyDraft(), { type: "addItem" }, { type: "addAdjustment", adjustmentType: "FEE" });
+    expect(reviewProblems(unnamed)).toEqual([
+      "Ada menu yang belum diberi nama.",
+      "Ada biaya atau diskon yang belum diberi nama.",
+    ]);
+  });
+});
+
+describe("toCreateBillPayload", () => {
+  it("produces a payload the server schema accepts", () => {
+    const base = draftFromParsedReceipt(gofood, { title: "", receiptImageKey: null });
+    const draft = apply(
+      base,
+      { type: "addParticipant", id: "a", name: "Rina" },
+      { type: "shareAllItemsEqually" },
+      { type: "addAdjustment", adjustmentType: "FEE" },
+      { type: "setPayment", patch: { methodLabel: "BCA", accountNumber: "5410982311", accountName: "Rina" } }
+    );
+
+    const payload = toCreateBillPayload(draft);
+    const parsed = createBillSchema.safeParse(payload);
+
+    expect(parsed.success).toBe(true);
+    expect(payload.title).toBe("Ayam Bakar Mas Mono (GoFood)");
+    expect(payload.adjustments).toHaveLength(2);
+  });
+});
