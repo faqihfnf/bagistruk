@@ -13,15 +13,22 @@ export type EnvKey =
   | "SUMOPOD_API_KEY"
   | "SUMOPOD_BASE_URL"
   | "SUMOPOD_VISION_MODEL"
-  | "PUBLIC_APP_URL";
+  | "PUBLIC_APP_URL"
+  | "BETTER_AUTH_SECRET"
+  | "BETTER_AUTH_URL"
+  | "GOOGLE_CLIENT_ID"
+  | "GOOGLE_CLIENT_SECRET"
+  | "RESEND_API_KEY"
+  | "EMAIL_FROM";
 
 export class MissingEnvError extends Error {
   readonly feature: string;
   readonly missing: EnvKey[];
 
-  constructor(feature: string, missing: EnvKey[]) {
+  constructor(feature: string, missing: EnvKey[], message?: string) {
     super(
-      `${feature} belum dikonfigurasi di server. Isi ${missing.join(", ")} di file .env lalu jalankan ulang server.`
+      message ??
+        `${feature} belum dikonfigurasi di server. Isi ${missing.join(", ")} di file .env lalu jalankan ulang server.`
     );
     this.name = "MissingEnvError";
     this.feature = feature;
@@ -81,4 +88,41 @@ export function getSumopodConfig() {
 export function getConfiguredAppUrl(): string | undefined {
   const raw = readEnv("PUBLIC_APP_URL");
   return raw?.replace(/\/+$/, "");
+}
+
+/** Better Auth signs session cookies with this secret; shorter values are guessable. */
+export const MIN_AUTH_SECRET_LENGTH = 32;
+
+export function getAuthConfig() {
+  const env = requireEnv("Login akun", ["BETTER_AUTH_SECRET"]);
+  if (env.BETTER_AUTH_SECRET.length < MIN_AUTH_SECRET_LENGTH) {
+    throw new MissingEnvError(
+      "Login akun",
+      ["BETTER_AUTH_SECRET"],
+      `BETTER_AUTH_SECRET terlalu pendek (minimal ${MIN_AUTH_SECRET_LENGTH} karakter). Buat yang baru dengan \`openssl rand -base64 32\` lalu jalankan ulang server.`
+    );
+  }
+  return {
+    secret: env.BETTER_AUTH_SECRET,
+    /** Optional: without it Better Auth uses the origin of each request. */
+    baseURL: readEnv("BETTER_AUTH_URL")?.replace(/\/+$/, ""),
+  };
+}
+
+/** Both keys or neither. Only one of the pair set is a half-finished setup, reported by name. */
+function optionalPair<K extends EnvKey>(feature: string, keys: readonly [K, K]): Record<K, string> | null {
+  if (keys.every((key) => readEnv(key) === undefined)) return null;
+  return requireEnv(feature, keys);
+}
+
+/** Google sign-in, or null when GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are both empty. */
+export function getGoogleConfig() {
+  const env = optionalPair("Login Google", ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]);
+  return env && { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET };
+}
+
+/** Resend credentials for magic-link emails, or null when both are empty. */
+export function getEmailConfig() {
+  const env = optionalPair("Email link masuk", ["RESEND_API_KEY", "EMAIL_FROM"]);
+  return env && { apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM };
 }

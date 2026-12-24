@@ -3,8 +3,11 @@ import {
   DEFAULT_SUMOPOD_BASE_URL,
   DEFAULT_SUMOPOD_VISION_MODEL,
   MissingEnvError,
+  getAuthConfig,
   getConfiguredAppUrl,
   getDatabaseConfig,
+  getEmailConfig,
+  getGoogleConfig,
   getR2Config,
   getSumopodConfig,
 } from "./env";
@@ -54,5 +57,51 @@ describe("lazy env accessors", () => {
 
     vi.stubEnv("PUBLIC_APP_URL", "");
     expect(getConfiguredAppUrl()).toBeUndefined();
+  });
+});
+
+describe("auth env accessors", () => {
+  const secret = "s".repeat(32);
+
+  it("requires a BETTER_AUTH_SECRET of at least 32 characters", () => {
+    vi.stubEnv("BETTER_AUTH_SECRET", "");
+    expect(() => getAuthConfig()).toThrow(MissingEnvError);
+
+    vi.stubEnv("BETTER_AUTH_SECRET", "too-short");
+    expect(() => getAuthConfig()).toThrow(/terlalu pendek/);
+
+    vi.stubEnv("BETTER_AUTH_SECRET", secret);
+    vi.stubEnv("BETTER_AUTH_URL", "https://bagistruk.example/");
+    expect(getAuthConfig()).toEqual({ secret, baseURL: "https://bagistruk.example" });
+  });
+
+  it("leaves BETTER_AUTH_URL optional so Better Auth can use the request origin", () => {
+    vi.stubEnv("BETTER_AUTH_SECRET", secret);
+    vi.stubEnv("BETTER_AUTH_URL", "");
+    expect(getAuthConfig().baseURL).toBeUndefined();
+  });
+
+  it("treats Google and email login as off when both keys are empty", () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("EMAIL_FROM", "");
+    expect(getGoogleConfig()).toBeNull();
+    expect(getEmailConfig()).toBeNull();
+  });
+
+  it("names the missing half when only one key of a pair is set", () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "client-id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
+    try {
+      getGoogleConfig();
+      expect.unreachable("getGoogleConfig should throw");
+    } catch (error) {
+      expect((error as MissingEnvError).missing).toEqual(["GOOGLE_CLIENT_SECRET"]);
+    }
+
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("EMAIL_FROM", "BagiStruk <login@bagistruk.example>");
+    expect(getEmailConfig()).toEqual({ apiKey: "re_test", from: "BagiStruk <login@bagistruk.example>" });
   });
 });
