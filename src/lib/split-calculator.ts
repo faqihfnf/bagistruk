@@ -103,6 +103,38 @@ export function allocateLargestRemainder(
   return result;
 }
 
+/**
+ * Nobody can receive more discount than their own subtotal + fees (e.g. a large EQUAL voucher
+ * against a cheap order). The excess moves to participants who still have room, weighted by
+ * that room, so every card stays exact and the group total still matches the bill. If the
+ * discount exceeds the whole assigned bill, the leftover is dropped and everyone pays 0.
+ */
+function capDiscountsToCapacity(
+  participantIds: string[],
+  subtotals: Record<string, number>,
+  fees: Record<string, number>,
+  discounts: Record<string, number>
+): void {
+  for (let pass = 0; pass < 10; pass++) {
+    let overflow = 0;
+    const room: Record<string, number> = {};
+    for (const pid of participantIds) {
+      const capacity = subtotals[pid] + fees[pid];
+      if (discounts[pid] > capacity) {
+        overflow += discounts[pid] - capacity;
+        discounts[pid] = capacity;
+      }
+      room[pid] = capacity - discounts[pid];
+    }
+
+    const totalRoom = participantIds.reduce((sum, pid) => sum + room[pid], 0);
+    if (overflow === 0 || totalRoom === 0) return;
+
+    const extra = allocateLargestRemainder(Math.min(overflow, totalRoom), room, participantIds);
+    for (const pid of participantIds) discounts[pid] += extra[pid];
+  }
+}
+
 export function calculateSplit(
   items: BillItemInput[],
   adjustments: BillAdjustmentInput[],
@@ -192,6 +224,13 @@ export function calculateSplit(
       for (const pid of participantIds) discountTotalsByParticipant[pid] += allocated[pid];
     }
   }
+
+  capDiscountsToCapacity(
+    participantIds,
+    reconciledSubtotals,
+    feeTotalsByParticipant,
+    discountTotalsByParticipant
+  );
 
   const participantResults: ParticipantSplitResult[] = participants.map((p) => {
     const itemSubtotal = reconciledSubtotals[p.id];
