@@ -13,7 +13,7 @@ Spesifikasi produk ada di [PRD.md](PRD.md), aturan kerja di [AGENTS.md](AGENTS.m
 | Framework | Next.js 16 (App Router, TypeScript, Tailwind CSS v4) |
 | Runtime | Cloudflare Workers via `@opennextjs/cloudflare` |
 | Database | Neon PostgreSQL + Drizzle ORM (`@neondatabase/serverless` HTTP driver) |
-| Login | Better Auth + adapter Drizzle: Google OAuth dan magic link (email lewat API Resend) |
+| Login | Better Auth + adapter Drizzle: Google OAuth dan magic link (email lewat API Resend), Cloudflare Turnstile di form email |
 | Penyimpanan gambar | Cloudflare R2, bucket privat, presigned URL (`aws4fetch`) |
 | Baca struk | Sumopod Vision (endpoint OpenAI-compatible) + validasi Zod |
 | QRIS | `jsqr` (baca), `qrcode` (render), parser EMVCo + CRC16 sendiri |
@@ -89,9 +89,10 @@ npx wrangler secret put SUMOPOD_API_KEY
 npx wrangler secret put BETTER_AUTH_SECRET
 npx wrangler secret put GOOGLE_CLIENT_SECRET   # kalau login Google dipakai
 npx wrangler secret put RESEND_API_KEY         # kalau login email dipakai
+npx wrangler secret put TURNSTILE_SECRET_KEY   # captcha form link masuk
 npm run deploy
 ```
 
-`R2_BUCKET_NAME` dan `BETTER_AUTH_URL` (URL produksi) wajib diisi juga, cukup sebagai variabel biasa (bukan secret) di dashboard Worker, begitu juga `GOOGLE_CLIENT_ID` dan `EMAIL_FROM`. Redirect URI Google: `https://DOMAIN/api/auth/callback/google`. `SUMOPOD_BASE_URL` dan `SUMOPOD_VISION_MODEL` punya nilai default di kode, dan `PUBLIC_APP_URL` boleh kosong. Nilai di Worker selalu menang atas nilai dari `.env` yang ikut terbundel.
+`R2_BUCKET_NAME` dan `BETTER_AUTH_URL` (URL produksi) wajib diisi juga, cukup sebagai variabel biasa (bukan secret) di dashboard Worker, begitu juga `GOOGLE_CLIENT_ID`, `EMAIL_FROM`, dan `TURNSTILE_SITE_KEY`. Redirect URI Google: `https://DOMAIN/api/auth/callback/google`. `SUMOPOD_BASE_URL` dan `SUMOPOD_VISION_MODEL` punya nilai default di kode, dan `PUBLIC_APP_URL` boleh kosong. Nilai di Worker selalu menang atas nilai dari `.env` yang ikut terbundel.
 
 Rate limit `/api/receipts/parse` (5 per menit per akun) dan `/api/uploads` (20 per menit per IP) dideklarasikan di bagian `ratelimits` di `wrangler.jsonc` dan ikut terpasang saat deploy. Angkanya berasal dari `src/server/rate-limit.ts`; ubah keduanya bersamaan, karena test memeriksa keduanya sama.

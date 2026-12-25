@@ -19,7 +19,9 @@ export type EnvKey =
   | "GOOGLE_CLIENT_ID"
   | "GOOGLE_CLIENT_SECRET"
   | "RESEND_API_KEY"
-  | "EMAIL_FROM";
+  | "EMAIL_FROM"
+  | "TURNSTILE_SITE_KEY"
+  | "TURNSTILE_SECRET_KEY";
 
 export class MissingEnvError extends Error {
   readonly feature: string;
@@ -125,4 +127,13 @@ export function getGoogleConfig() {
 export function getEmailConfig() {
   const env = optionalPair("Email link masuk", ["RESEND_API_KEY", "EMAIL_FROM"]);
   return env && { apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM };
+}
+
+/**
+ * Cloudflare Turnstile for the magic-link form, or null when both keys are empty. The site key
+ * is public and reaches the browser through the login page; the secret stays on the server.
+ */
+export function getTurnstileConfig() {
+  const env = optionalPair("Verifikasi Turnstile", ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"]);
+  return env && { siteKey: env.TURNSTILE_SITE_KEY, secretKey: env.TURNSTILE_SECRET_KEY };
 }

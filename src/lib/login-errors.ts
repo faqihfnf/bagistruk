@@ -18,11 +18,18 @@ export function loginErrorMessage(code: string | undefined): string | null {
   return `Login gagal (kode: ${safeCode}). Coba lagi.`;
 }
 
+/** When the request never reached the server: the auth client throws instead of returning an error. */
+export const NETWORK_ERROR = "Tidak bisa menghubungi server. Periksa koneksi internet lalu coba lagi.";
+
 /** Better Auth's own error codes whose English messages would otherwise reach the screen. */
 const AUTH_ERROR_CODES: Record<string, string> = {
   INVALID_EMAIL: "Alamat email tidak valid. Periksa lagi penulisannya.",
   FAILED_TO_GET_SESSION: "Sesi login belum bisa dibaca. Muat ulang halaman lalu coba lagi.",
   FAILED_TO_SIGN_OUT: "Gagal keluar. Coba lagi.",
+  // From the Turnstile check on the magic-link request.
+  MISSING_RESPONSE: "Verifikasi keamanan belum selesai. Tunggu kotak Cloudflare menampilkan Berhasil, lalu kirim lagi.",
+  VERIFICATION_FAILED: "Verifikasi keamanan ditolak atau kedaluwarsa. Tunggu verifikasi ulang selesai, lalu kirim lagi.",
+  UNKNOWN_ERROR: "Server belum bisa memeriksa verifikasi keamanan. Coba lagi sebentar lagi.",
 };
 
 /**

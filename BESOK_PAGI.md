@@ -1,6 +1,6 @@
 # Besok Pagi: Panduan Lanjut BagiStruk
 
-Ringkasnya: MVP (Phase 1 sampai 4) selesai dalam 8 PR, rate limit di PR #9, lalu v2 dalam 4 PR (#10 sampai #13): landing page, login Better Auth, dashboard riwayat struk, rekening & QRIS tersimpan, grup teman, serta pengaturan & kuota. Semua PR di-merge dengan `gh pr merge --merge --delete-branch` setelah CI hijau. `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` lulus dengan `.env` kosong. Alur lengkap sudah diuji end-to-end di browser terhadap Postgres sungguhan (PGlite), tetapi **belum pernah menyentuh Neon, R2, Sumopod, Google OAuth, dan Resend asli** karena kredensialnya belum ada. Bagian 6 adalah daftar yang perlu dicek pertama kali.
+Ringkasnya: MVP (Phase 1 sampai 4) selesai dalam 8 PR, rate limit di PR #9, lalu v2 dalam 4 PR (#10 sampai #13): landing page, login Better Auth, dashboard riwayat struk, rekening & QRIS tersimpan, grup teman, serta pengaturan & kuota. PR #14 menambahkan Cloudflare Turnstile di form link masuk. Semua PR di-merge dengan `gh pr merge --merge --delete-branch` setelah CI hijau. `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` lulus dengan `.env` kosong. Alur lengkap sudah diuji end-to-end di browser terhadap Postgres sungguhan (PGlite), tetapi **belum pernah menyentuh Neon, R2, Sumopod, Google OAuth, dan Resend asli** karena kredensialnya belum ada. Bagian 6 adalah daftar yang perlu dicek pertama kali.
 
 ## 1. Variabel `.env` yang perlu diisi
 
@@ -24,10 +24,14 @@ Salin dulu: `Copy-Item .env.example .env` (PowerShell) atau `cp .env.example .en
 | `GOOGLE_CLIENT_SECRET` | Tidak | Client OAuth yang sama | |
 | `RESEND_API_KEY` | Produksi | resend.com > API Keys | Untuk email link masuk. Kosong saat `npm run dev` = link dicetak di terminal; di `next start` atau produksi login email dimatikan dengan pesan yang jelas. |
 | `EMAIL_FROM` | Produksi | Alamat di domain yang sudah diverifikasi di Resend | Format `BagiStruk <login@domainmu.com>`. Isi berpasangan dengan `RESEND_API_KEY`. |
+| `TURNSTILE_SITE_KEY` | Disarankan di produksi | Cloudflare dashboard > Turnstile, lihat bagian 4 | Kunci publik, dikirim ke browser lewat halaman login. Keduanya kosong = form email tanpa captcha. |
+| `TURNSTILE_SECRET_KEY` | Disarankan di produksi | Widget Turnstile yang sama | Isi berpasangan dengan site key. Kalau hanya satu yang terisi, login tidak bisa dipakai dan halaman menyebut variabel yang kurang. |
 
 Variabel yang kosong tidak membuat build gagal. Fitur terkait menampilkan pesan, misalnya "Database Neon belum dikonfigurasi di server. Isi DATABASE_URL di file .env lalu jalankan ulang server." Kalau hanya satu dari pasangan Google atau Resend yang diisi, halaman login menyebut variabel mana yang kurang.
 
 Login butuh minimal satu cara masuk: Google, atau email lewat Resend (atau terminal saat `npm run dev`).
+
+Untuk lokal, Turnstile boleh kosong, atau isi kunci uji Cloudflare yang selalu lolos: `TURNSTILE_SITE_KEY="1x00000000000000000000AA"` dan `TURNSTILE_SECRET_KEY="1x0000000000000000000000000000000AA"`. Widget lalu menampilkan tulisan merah "Hanya untuk pengujian"; itu normal untuk kunci uji.
 
 ## 2. Perintah (copy-paste)
 
@@ -64,7 +68,7 @@ npm run dev
 
 3. **Object lifecycle rule**: hapus objek **30 hari** setelah dibuat (wajib menurut PRD). Tagihan juga kedaluwarsa setelah 30 hari, jadi link yang masih aktif tidak pernah menunjuk gambar yang sudah terhapus. Teks di layar upload ("dihapus otomatis setelah 30 hari") baru benar setelah aturan ini dipasang.
 
-## 4. Setup Google OAuth dan Resend (sekali saja)
+## 4. Setup Google OAuth, Resend, dan Turnstile (sekali saja)
 
 **Google** (opsional, bisa menyusul):
 
@@ -80,6 +84,14 @@ npm run dev
 2. Buat API key dengan izin "Sending access".
 3. Isi `RESEND_API_KEY`, dan `EMAIL_FROM` dengan alamat di domain itu. Link masuk berlaku 10 menit dan hanya bisa dipakai sekali.
 
+**Turnstile** (disarankan di produksi, melindungi kuota Resend dan mencegah form dipakai untuk membanjiri email orang lain):
+
+1. Cloudflare dashboard > Turnstile > Add widget. Mode **Managed**.
+2. Hostnames: domain produksi (dan domain `*.workers.dev` kalau dipakai). Untuk lokal lebih mudah memakai kunci uji di bagian 1.
+3. Salin Site Key ke `TURNSTILE_SITE_KEY` dan Secret Key ke `TURNSTILE_SECRET_KEY`.
+
+Captcha hanya dipasang di permintaan link masuk lewat email. Tombol Google tidak memakai captcha karena tidak mengirim email dan Google punya pemeriksaan sendiri.
+
 ## 5. Deploy ke Cloudflare (opsional)
 
 OpenNext membundel semua file `.env*` ke dalam Worker saat build. Jadi isi secret lewat Wrangler, dan sebaiknya deploy dari salinan repo tanpa `.env` (atau terima bahwa isinya ikut ke bundle Worker di akunmu).
@@ -94,12 +106,13 @@ npx wrangler secret put SUMOPOD_API_KEY
 npx wrangler secret put BETTER_AUTH_SECRET
 npx wrangler secret put GOOGLE_CLIENT_SECRET
 npx wrangler secret put RESEND_API_KEY
+npx wrangler secret put TURNSTILE_SECRET_KEY
 npm run deploy
 ```
 
-Lalu isi variabel biasa di dashboard Worker: `R2_BUCKET_NAME`, `BETTER_AUTH_URL` (URL produksi), `GOOGLE_CLIENT_ID`, dan `EMAIL_FROM`. Tambahkan domain Worker ke `AllowedOrigins` CORS R2 dan ke redirect URI Google. Nilai di Worker selalu menang atas nilai `.env` yang terbundel.
+Lalu isi variabel biasa di dashboard Worker: `R2_BUCKET_NAME`, `BETTER_AUTH_URL` (URL produksi), `GOOGLE_CLIENT_ID`, `EMAIL_FROM`, dan `TURNSTILE_SITE_KEY`. Tambahkan domain Worker ke `AllowedOrigins` CORS R2 dan ke redirect URI Google. Nilai di Worker selalu menang atas nilai `.env` yang terbundel.
 
-**Ukuran Worker**: build terakhir 11.361 KiB, gzip 2.686 KiB. Batas paket Workers Free adalah 3 MiB setelah gzip (paket berbayar 10 MiB). Sisa ruang sekitar 390 KiB; kalau deploy ditolak karena ukuran, pindah ke paket berbayar atau kurangi dependensi.
+**Ukuran Worker**: build terakhir 11.385 KiB, gzip 2.691 KiB. Batas paket Workers Free adalah 3 MiB setelah gzip (paket berbayar 10 MiB). Sisa ruang sekitar 380 KiB; kalau deploy ditolak karena ukuran, pindah ke paket berbayar atau kurangi dependensi.
 
 Rate limit ikut terpasang otomatis saat deploy dari bagian `ratelimits` di `wrangler.jsonc`, tanpa langkah di dashboard. Kalau akun Cloudflare-mu sudah memakai `namespace_id` `1001` atau `1002` untuk Worker lain, ganti angkanya. Worker yang memakai `namespace_id` yang sama berbagi hitungan.
 
@@ -142,6 +155,7 @@ Fitur v2:
 - [ ] **Nada pengingat bawaan**: ganti di Pengaturan, lalu buka halaman kelola tagihan. Nada yang sama sudah terpilih.
 - [ ] **Kuota scan**: Pengaturan menampilkan "X / 20 scan" dan tanggal reset (tanggal 1, WIB). Scan yang gagal tidak mengurangi kuota. Saat habis, layar scan menyembunyikan tombol foto dan mengarahkan ke isi manual.
 - [ ] **Keluar**: tombol "Keluar dari akun" di Pengaturan, lalu `/dashboard` kembali meminta login.
+- [ ] **Turnstile**: di `/login`, kotak Cloudflare muncul di atas tombol "Kirim link masuk" dan menampilkan "Berhasil!". Kirim link berhasil. Nyalakan pemblokir iklan yang memblokir `challenges.cloudflare.com`: muncul "Verifikasi keamanan belum berhasil" dengan tombol "Coba lagi", dan tidak ada email terkirim. Di Turnstile analytics Cloudflare, permintaan tercatat.
 
 ## 7. Ringkasan PR
 
@@ -160,6 +174,7 @@ Fitur v2:
 | #11 | `feat/landing-and-login` | Landing page responsif, halaman login, `/dashboard/new` wajib login, tagihan tercatat atas nama akun, scan dan upload struk wajib login (bukti transfer teman tetap tanpa login). |
 | #12 | `feat/dashboard-history` | Dashboard riwayat struk (statistik, filter, cari, hapus beserta gambar R2), shell dashboard, akses halaman kelola lewat akun pemilik. |
 | #13 | `feat/payments-groups-settings` | Rekening & QRIS tersimpan, grup teman, pengaturan (profil, kuota 20 scan/bulan, nada WA bawaan, keluar), isi otomatis dan preset grup di langkah 3, FAQ kuota. |
+| #14 | `feat/turnstile-login` | Cloudflare Turnstile di form link masuk (plugin captcha Better Auth), pesan error captcha dalam bahasa Indonesia, penanganan koneksi putus di tombol login. |
 
 Tidak ada PR yang perlu di-merge lokal; `gh` sudah login dan semua merge lewat GitHub.
 
@@ -185,7 +200,8 @@ Tidak ada PR yang perlu di-merge lokal; `gh` sudah login dan semua merge lewat G
 
 - **Rate limit tidak presisi.** Cloudflare menghitung terpisah di tiap lokasi data center dan hitungannya bisa sedikit telat, jadi jumlah yang lolos bisa melebihi batas. Upload masih per IP, jadi pengguna operator seluler yang berbagi satu IP (CGNAT) berbagi jatah. Untuk scan, batas per akun ditambah kuota bulanan sudah membatasi biaya Sumopod per orang, tetapi orang yang membuat banyak akun email tetap bisa memakai lebih. Pasang juga batas pemakaian di akun Sumopod kalau tersedia.
 - **Kuota bisa lewat satu atau dua scan** kalau beberapa scan dikirim bersamaan tepat di slot terakhir. Batas 5 scan per menit membuat selisihnya kecil.
-- **Rate limit bawaan Better Auth** (mis. permintaan link masuk) disimpan di memori. Di Workers, memori itu per isolate, jadi batasnya longgar. Kalau spam email login jadi masalah, pindahkan ke penyimpanan database (opsi `rateLimit.storage` Better Auth, butuh tabel tambahan) atau tambahkan Turnstile di form login.
+- **Rate limit bawaan Better Auth** (mis. permintaan link masuk) disimpan di memori. Di Workers, memori itu per isolate, jadi batasnya longgar. Turnstile di form link masuk menutup celah itu untuk bot; kalau spam tetap terjadi, pindahkan rate limit ke penyimpanan database (opsi `rateLimit.storage` Better Auth, butuh tabel tambahan).
+- **Turnstile** memeriksa token lewat siteverify Cloudflare di setiap permintaan link masuk (gagal tertutup: kalau Cloudflare tidak bisa dihubungi, link tidak dikirim dan pengguna mendapat pesan untuk mencoba lagi). Token berlaku 5 menit dan sekali pakai; widget mengambil token baru sendiri setelah gagal atau kedaluwarsa. Tidak ada cek hostname di server karena site key sudah dibatasi ke hostname di dashboard Cloudflare.
 - Siapa pun yang memegang link tagihan bisa menandai peserta mana pun sebagai MENUNGGU. Ini sesuai desain tanpa login; status LUNAS hanya bisa diberikan Host.
 - Gambar Open Graph memakai font bawaan `next/og` (tanpa huruf tebal). Bisa dipercantik dengan membundel file font.
 - **Windows**: Vitest kadang gagal acak ("Cannot read properties of undefined (reading 'config')" atau "no tests") bila dijalankan dari Git Bash, yang membuka folder sebagai `d:\` huruf kecil. Jalankan `npm test` dari PowerShell atau terminal VS Code (`D:\`). CI Linux selalu hijau.
