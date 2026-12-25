@@ -22,6 +22,18 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage({ status: 400, code: "INVALID_EMAIL", message: "Invalid email" })).toContain("tidak valid");
   });
 
+  it("translates the Turnstile check's English errors", () => {
+    expect(
+      authErrorMessage({ status: 403, code: "VERIFICATION_FAILED", message: "Captcha verification failed" })
+    ).toContain("Verifikasi keamanan ditolak");
+    expect(authErrorMessage({ status: 400, code: "MISSING_RESPONSE", message: "Missing CAPTCHA response" })).toContain(
+      "belum selesai"
+    );
+    expect(authErrorMessage({ status: 500, code: "UNKNOWN_ERROR", message: "Something went wrong" })).toContain(
+      "belum bisa memeriksa"
+    );
+  });
+
   it("keeps this app's own messages and falls back to the status", () => {
     expect(authErrorMessage({ status: 502, message: "Email masuk gagal dikirim." })).toBe("Email masuk gagal dikirim.");
     expect(authErrorMessage({ status: 500 })).toBe("Login gagal (status 500). Coba lagi.");

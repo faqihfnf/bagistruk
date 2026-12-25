@@ -1,15 +1,27 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { magicLink } from "better-auth/plugins";
+import { captcha, magicLink } from "better-auth/plugins";
 import { getDb } from "@/db/client";
 import { account, session, user, verification } from "@/db/schema";
-import { getAuthConfig, getGoogleConfig } from "@/server/env";
+import { getAuthConfig, getGoogleConfig, getTurnstileConfig } from "@/server/env";
 import { MAGIC_LINK_TTL_MINUTES, sendMagicLinkEmail } from "./email";
 
 type AuthConfig = ReturnType<typeof getAuthConfig>;
 type GoogleConfig = ReturnType<typeof getGoogleConfig>;
+type TurnstileConfig = ReturnType<typeof getTurnstileConfig>;
 
-function createAuth(config: AuthConfig, google: GoogleConfig) {
+/**
+ * Only the request that sends an email needs a captcha: it costs Resend quota and can flood
+ * someone else's inbox. Google sign-in is left alone; Google runs its own checks.
+ */
+const CAPTCHA_ENDPOINTS = ["/sign-in/magic-link"];
+
+function createAuth(config: AuthConfig, google: GoogleConfig, turnstile: TurnstileConfig) {
+  if (!turnstile && process.env.NODE_ENV === "production") {
+    console.warn(
+      "[auth] TURNSTILE_SITE_KEY dan TURNSTILE_SECRET_KEY kosong: form link masuk tidak dilindungi Turnstile."
+    );
+  }
   return betterAuth({
     appName: "BagiStruk",
     secret: config.secret,
@@ -36,6 +48,11 @@ function createAuth(config: AuthConfig, google: GoogleConfig) {
         storeToken: "hashed",
         sendMagicLink: ({ email, url }) => sendMagicLinkEmail(email, url),
       }),
+      // The browser sends the widget token as `x-captcha-response`. No hostname or action check:
+      // the site key is already bound to its domains, and Cloudflare's test keys report example.com.
+      ...(turnstile
+        ? [captcha({ provider: "cloudflare-turnstile", secretKey: turnstile.secretKey, endpoints: CAPTCHA_ENDPOINTS })]
+        : []),
     ],
   });
 }
@@ -51,7 +68,8 @@ let cached: { key: string; auth: Auth } | undefined;
 export function getAuth(): Auth {
   const config = getAuthConfig();
   const google = getGoogleConfig();
-  const key = JSON.stringify([config, google, process.env.DATABASE_URL]);
-  if (!cached || cached.key !== key) cached = { key, auth: createAuth(config, google) };
+  const turnstile = getTurnstileConfig();
+  const key = JSON.stringify([config, google, turnstile, process.env.DATABASE_URL]);
+  if (!cached || cached.key !== key) cached = { key, auth: createAuth(config, google, turnstile) };
   return cached.auth;
 }

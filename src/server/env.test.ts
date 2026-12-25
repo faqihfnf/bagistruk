@@ -10,6 +10,7 @@ import {
   getGoogleConfig,
   getR2Config,
   getSumopodConfig,
+  getTurnstileConfig,
 } from "./env";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -103,5 +104,23 @@ describe("auth env accessors", () => {
     vi.stubEnv("RESEND_API_KEY", "re_test");
     vi.stubEnv("EMAIL_FROM", "BagiStruk <login@bagistruk.example>");
     expect(getEmailConfig()).toEqual({ apiKey: "re_test", from: "BagiStruk <login@bagistruk.example>" });
+  });
+
+  it("keeps Turnstile off until both keys are set", () => {
+    vi.stubEnv("TURNSTILE_SITE_KEY", "");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "");
+    expect(getTurnstileConfig()).toBeNull();
+
+    vi.stubEnv("TURNSTILE_SITE_KEY", "0x4AAAAAAA-site");
+    try {
+      getTurnstileConfig();
+      expect.unreachable("getTurnstileConfig should throw");
+    } catch (error) {
+      expect(error).toBeInstanceOf(MissingEnvError);
+      expect((error as MissingEnvError).missing).toEqual(["TURNSTILE_SECRET_KEY"]);
+    }
+
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "0x4AAAAAAA-secret");
+    expect(getTurnstileConfig()).toEqual({ siteKey: "0x4AAAAAAA-site", secretKey: "0x4AAAAAAA-secret" });
   });
 });
