@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppHeader } from "@/components/layout/app-header";
+import { PageBody } from "@/components/layout/page-frame";
 import { PublicBill } from "@/components/bill/public-bill";
 import { buttonClasses } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -38,16 +39,18 @@ export default async function PublicBillPage({ params }: PageProps<"/b/[slug]">)
     <>
       <AppHeader />
       {result.kind === "ready" ? (
-        <PublicBill payload={result.payload} />
+        <PageBody>
+          <PublicBill payload={result.payload} />
+        </PageBody>
       ) : (
-        <div className="space-y-3 px-4 py-6">
+        <PageBody width="narrow" className="space-y-3">
           <Notice tone="error" title="Tagihan belum bisa dibuka">
             {result.message}
           </Notice>
           <Link href="/" className={buttonClasses({ block: true })}>
             Ke halaman utama
           </Link>
-        </div>
+        </PageBody>
       )}
     </>
   );

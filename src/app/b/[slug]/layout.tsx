@@ -1,5 +1,5 @@
-import { MobileFrame } from "@/components/layout/mobile-frame";
+import { PageFrame } from "@/components/layout/page-frame";
 
 export default function BillLayout({ children }: LayoutProps<"/b/[slug]">) {
-  return <MobileFrame>{children}</MobileFrame>;
+  return <PageFrame>{children}</PageFrame>;
 }

@@ -1,17 +1,17 @@
 import { AppHeader } from "@/components/layout/app-header";
-import { MobileFrame } from "@/components/layout/mobile-frame";
+import { PageBody, PageFrame } from "@/components/layout/page-frame";
 import { Notice } from "@/components/ui/notice";
 
 /** Shown on host-only pages when the server is missing the keys that login needs. */
 export function AuthUnavailable({ message }: { message: string }) {
   return (
-    <MobileFrame>
+    <PageFrame>
       <AppHeader />
-      <main className="flex-1 px-4 py-5">
+      <PageBody width="narrow">
         <Notice tone="error" title="Login belum bisa dipakai">
           {message}
         </Notice>
-      </main>
-    </MobileFrame>
+      </PageBody>
+    </PageFrame>
   );
 }
