@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { AppHeader } from "@/components/layout/app-header";
+import { PageBody } from "@/components/layout/page-frame";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 
@@ -14,7 +15,7 @@ export default function BillError({ error, retry }: { error: unknown; retry: () 
   return (
     <>
       <AppHeader />
-      <div className="space-y-3 px-4 py-6">
+      <PageBody width="narrow" className="space-y-3">
         <Notice
           tone="error"
           title="Tagihan gagal dimuat"
@@ -29,7 +30,7 @@ export default function BillError({ error, retry }: { error: unknown; retry: () 
         <Link href="/" className={buttonClasses({ block: true, variant: "muted" })}>
           Ke halaman utama
         </Link>
-      </div>
+      </PageBody>
     </>
   );
 }

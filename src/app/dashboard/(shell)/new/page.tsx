@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthUnavailable } from "@/components/auth/auth-unavailable";
 import { HostFlow, HostFlowFallback } from "@/components/bill/host-flow";
-import { MobileFrame } from "@/components/layout/mobile-frame";
 import type { ScanSetup } from "@/lib/saved-presets";
 import { loadScanSetup } from "@/server/account/service";
 import { requirePageUser } from "@/server/auth/viewer";
@@ -27,11 +26,10 @@ export default async function NewBillPage() {
   if (access.kind === "unconfigured") return <AuthUnavailable message={access.message} />;
   const { setup, setupError } = await loadSetup(access.user.id);
 
+  // Rendered inside the dashboard shell, which supplies the header, navigation and page column.
   return (
-    <MobileFrame>
-      <Suspense fallback={<HostFlowFallback />}>
-        <HostFlow setup={setup} setupError={setupError} />
-      </Suspense>
-    </MobileFrame>
+    <Suspense fallback={<HostFlowFallback />}>
+      <HostFlow setup={setup} setupError={setupError} />
+    </Suspense>
   );
 }

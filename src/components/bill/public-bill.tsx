@@ -35,82 +35,87 @@ export function PublicBill({ payload }: { payload: PublicBillPayload }) {
   };
 
   return (
-    <div className="space-y-4 px-4 pb-10 pt-4">
-      <Card className="p-4">
-        {bill.merchantName && <p className="text-xs font-bold text-ink-soft">{bill.merchantName}</p>}
-        <h1 className="text-xl font-extrabold leading-tight tracking-[-0.02em]">{bill.title}</h1>
-        <div className="mt-3 flex items-baseline justify-between gap-3 border-t-2 border-dashed border-ink/30 pt-3">
-          <span className="text-xs font-bold text-ink-soft">Total tagihan</span>
-          <Money value={bill.totals.computed} className="text-lg font-extrabold" />
-        </div>
-        <p className="mt-1 text-xs text-ink-soft">
-          {progress.totalCount} orang, {progress.paidCount} sudah lunas
-        </p>
-        {bill.receiptGrandTotal !== bill.totals.computed && (
-          <p className="mt-1 text-xs text-ink-soft">
-            Total tertulis di struk: <Money value={bill.receiptGrandTotal} />
-          </p>
-        )}
-        {media.receiptImageUrl && (
-          <Button size="sm" className="mt-3" onClick={() => setReceiptOpen(true)}>
-            Lihat struk asli
-          </Button>
-        )}
-      </Card>
-
-      {bill.isExpired && (
-        <Notice tone="warning" title="Tagihan ini sudah kedaluwarsa">
-          Berlaku sampai {formatDate(bill.expiresAt)}. Rincian masih bisa dilihat, tapi status pembayaran tidak
-          bisa diubah lagi dan foto struk sudah dihapus otomatis.
-        </Notice>
-      )}
-      {media.unavailableReason && (
-        <Notice tone="info" title="Gambar struk dan QRIS asli belum bisa ditampilkan">
-          Penyimpanan gambar sedang tidak tersedia. Rincian dan nomor rekening tetap bisa dipakai.
-        </Notice>
-      )}
-      {!hasPayment && (
-        <Notice tone="warning" title="Host belum mengisi tujuan transfer">
-          Tanyakan nomor rekening atau QRIS langsung ke Host.
-        </Notice>
-      )}
-
-      <section aria-labelledby="participants-heading" className="space-y-2.5">
-        <h2 id="participants-heading" className="text-xs font-extrabold uppercase">
-          Ketuk namamu untuk bayar
-        </h2>
-        {participants.map((participant) => (
-          <ParticipantCard
-            key={participant.id}
-            participant={participant}
-            open={openId === participant.id}
-            onToggle={() => setOpenId((current) => (current === participant.id ? null : participant.id))}
-          >
-            <ParticipantBreakdown participant={participant} />
-            {participant.finalTotal > 0 ? (
-              <>
-                {hasPayment && (
-                  <TransferCard
-                    payment={bill.payment}
-                    amount={participant.finalTotal}
-                    qrisImageUrl={media.qrisImageUrl}
-                  />
-                )}
-                <ClaimPayment
-                  slug={bill.slug}
-                  participant={participant}
-                  locked={bill.isExpired}
-                  onClaimed={(result) => handleClaimed(participant.id, result)}
-                />
-              </>
-            ) : (
-              <Notice tone="success" title="Tidak ada yang perlu dibayar">
-                Bagianmu habis tertutup diskon.
-              </Notice>
+    <div className="space-y-4">
+      {/* Desktop: the bill summary stays in view on the left while friends find their name on the right. */}
+      <div className="space-y-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="space-y-4 lg:sticky lg:top-6">
+          <Card className="p-4">
+            {bill.merchantName && <p className="text-xs font-bold text-ink-soft">{bill.merchantName}</p>}
+            <h1 className="text-xl font-extrabold leading-tight tracking-[-0.02em]">{bill.title}</h1>
+            <div className="mt-3 flex items-baseline justify-between gap-3 border-t-2 border-dashed border-ink/30 pt-3">
+              <span className="text-xs font-bold text-ink-soft">Total tagihan</span>
+              <Money value={bill.totals.computed} className="text-lg font-extrabold" />
+            </div>
+            <p className="mt-1 text-xs text-ink-soft">
+              {progress.totalCount} orang, {progress.paidCount} sudah lunas
+            </p>
+            {bill.receiptGrandTotal !== bill.totals.computed && (
+              <p className="mt-1 text-xs text-ink-soft">
+                Total tertulis di struk: <Money value={bill.receiptGrandTotal} />
+              </p>
             )}
-          </ParticipantCard>
-        ))}
-      </section>
+            {media.receiptImageUrl && (
+              <Button size="sm" className="mt-3" onClick={() => setReceiptOpen(true)}>
+                Lihat struk asli
+              </Button>
+            )}
+          </Card>
+
+          {bill.isExpired && (
+            <Notice tone="warning" title="Tagihan ini sudah kedaluwarsa">
+              Berlaku sampai {formatDate(bill.expiresAt)}. Rincian masih bisa dilihat, tapi status pembayaran tidak
+              bisa diubah lagi dan foto struk sudah dihapus otomatis.
+            </Notice>
+          )}
+          {media.unavailableReason && (
+            <Notice tone="info" title="Gambar struk dan QRIS asli belum bisa ditampilkan">
+              Penyimpanan gambar sedang tidak tersedia. Rincian dan nomor rekening tetap bisa dipakai.
+            </Notice>
+          )}
+          {!hasPayment && (
+            <Notice tone="warning" title="Host belum mengisi tujuan transfer">
+              Tanyakan nomor rekening atau QRIS langsung ke Host.
+            </Notice>
+          )}
+        </div>
+
+        <section aria-labelledby="participants-heading" className="space-y-2.5">
+          <h2 id="participants-heading" className="text-xs font-extrabold uppercase">
+            Ketuk namamu untuk bayar
+          </h2>
+          {participants.map((participant) => (
+            <ParticipantCard
+              key={participant.id}
+              participant={participant}
+              open={openId === participant.id}
+              onToggle={() => setOpenId((current) => (current === participant.id ? null : participant.id))}
+            >
+              <ParticipantBreakdown participant={participant} />
+              {participant.finalTotal > 0 ? (
+                <>
+                  {hasPayment && (
+                    <TransferCard
+                      payment={bill.payment}
+                      amount={participant.finalTotal}
+                      qrisImageUrl={media.qrisImageUrl}
+                    />
+                  )}
+                  <ClaimPayment
+                    slug={bill.slug}
+                    participant={participant}
+                    locked={bill.isExpired}
+                    onClaimed={(result) => handleClaimed(participant.id, result)}
+                  />
+                </>
+              ) : (
+                <Notice tone="success" title="Tidak ada yang perlu dibayar">
+                  Bagianmu habis tertutup diskon.
+                </Notice>
+              )}
+            </ParticipantCard>
+          ))}
+        </section>
+      </div>
 
       <p className="text-center text-[11px] leading-relaxed text-ink-soft">
         Uang ditransfer langsung ke Host. BagiStruk tidak menampung dana dan tidak memotong biaya.

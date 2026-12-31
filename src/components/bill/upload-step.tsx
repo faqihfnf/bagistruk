@@ -74,8 +74,10 @@ export function UploadStep({ title, onTitleChange, scan, quota, onManual }: Uplo
   const pickFile = () => fileInput.current?.click();
 
   return (
-    <main className="flex-1 space-y-5 px-4 py-5">
-      <div className="space-y-1.5">
+    // Phones read top to bottom: intro, title, upload, then the trust note. On desktop the upload
+    // panel takes the right column beside them; the last left row absorbs any extra height.
+    <div className="grid gap-5 lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:gap-x-8">
+      <div className="space-y-1.5 lg:col-start-1">
         <h1 className="text-2xl font-extrabold leading-tight tracking-[-0.02em]">
           Bagi tagihan dari foto struk
         </h1>
@@ -85,93 +87,97 @@ export function UploadStep({ title, onTitleChange, scan, quota, onManual }: Uplo
         </p>
       </div>
 
-      <TextField
-        label="Judul acara (opsional)"
-        placeholder="Misal: Makan siang tim"
-        value={title}
-        maxLength={160}
-        onChange={(event) => onTitleChange(event.target.value)}
-        hint="Kosongkan untuk memakai nama restoran dari struk."
-      />
+      <div className="lg:col-start-1">
+        <TextField
+          label="Judul acara (opsional)"
+          placeholder="Misal: Makan siang tim"
+          value={title}
+          maxLength={160}
+          onChange={(event) => onTitleChange(event.target.value)}
+          hint="Kosongkan untuk memakai nama restoran dari struk."
+        />
+      </div>
 
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) void scan.scanFile(file);
-        }}
-      />
+      <div className="space-y-5 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void scan.scanFile(file);
+          }}
+        />
 
-      {busy ? (
-        <ScanProgress scan={scan} />
-      ) : exhausted ? (
-        !scan.quotaExceeded && (
-          <Notice tone="warning" title="Kuota scan AI bulan ini habis">
-            {quota.limit} scan AI bulan ini sudah terpakai dan kembali penuh pada {formatDate(quota.resetAt)}. Isi
-            menu manual tetap tanpa batas.
-          </Notice>
-        )
-      ) : (
-        <div className="space-y-3 rounded-xl border-2 border-dashed border-ink bg-surface p-5 text-center">
-          <p className="font-extrabold">Foto struk atau screenshot pesanan</p>
-          <p className="text-xs text-ink-soft">
-            JPG, PNG, atau WebP. Screenshot panjang tetap tajam karena hanya lebarnya yang dikecilkan.
-          </p>
-          <Button variant="primary" block onClick={pickFile}>
-            Pilih foto struk
-          </Button>
-          {quota && (
+        {busy ? (
+          <ScanProgress scan={scan} />
+        ) : exhausted ? (
+          !scan.quotaExceeded && (
+            <Notice tone="warning" title="Kuota scan AI bulan ini habis">
+              {quota.limit} scan AI bulan ini sudah terpakai dan kembali penuh pada {formatDate(quota.resetAt)}. Isi
+              menu manual tetap tanpa batas.
+            </Notice>
+          )
+        ) : (
+          <div className="space-y-3 rounded-xl border-2 border-dashed border-ink bg-surface p-5 text-center">
+            <p className="font-extrabold">Foto struk atau screenshot pesanan</p>
             <p className="text-xs text-ink-soft">
-              Sisa <span className="font-mono font-bold tabular-nums">{quota.left}</span> dari {quota.limit} scan AI
-              bulan ini.
+              JPG, PNG, atau WebP. Screenshot panjang tetap tajam karena hanya lebarnya yang dikecilkan.
             </p>
-          )}
-        </div>
-      )}
+            <Button variant="primary" block onClick={pickFile}>
+              Pilih foto struk
+            </Button>
+            {quota && (
+              <p className="text-xs text-ink-soft">
+                Sisa <span className="font-mono font-bold tabular-nums">{quota.left}</span> dari {quota.limit} scan AI
+                bulan ini.
+              </p>
+            )}
+          </div>
+        )}
 
-      {scan.phase === "error" && scan.error && (
-        <Notice
-          tone="error"
-          title="Struk belum terbaca"
-          action={
-            <>
-              {scan.canRetry && (
-                <Button size="sm" variant="dark" onClick={() => void scan.retry()}>
-                  Coba lagi
+        {scan.phase === "error" && scan.error && (
+          <Notice
+            tone="error"
+            title="Struk belum terbaca"
+            action={
+              <>
+                {scan.canRetry && (
+                  <Button size="sm" variant="dark" onClick={() => void scan.retry()}>
+                    Coba lagi
+                  </Button>
+                )}
+                <Button size="sm" onClick={scan.continueManually}>
+                  Isi manual
                 </Button>
-              )}
-              <Button size="sm" onClick={scan.continueManually}>
-                Isi manual
-              </Button>
-              {!scan.quotaExceeded && (
-                <Button size="sm" onClick={pickFile}>
-                  Pilih foto lain
-                </Button>
-              )}
-            </>
-          }
-        >
-          {scan.error}
-        </Notice>
-      )}
+                {!scan.quotaExceeded && (
+                  <Button size="sm" onClick={pickFile}>
+                    Pilih foto lain
+                  </Button>
+                )}
+              </>
+            }
+          >
+            {scan.error}
+          </Notice>
+        )}
 
-      {!busy && (
-        <Button variant={exhausted ? "primary" : "muted"} block onClick={onManual}>
-          Isi menu manual tanpa foto
-        </Button>
-      )}
+        {!busy && (
+          <Button variant={exhausted ? "primary" : "muted"} block onClick={onManual}>
+            Isi menu manual tanpa foto
+          </Button>
+        )}
+      </div>
 
-      <div className="space-y-1 rounded-xl bg-muted p-3 text-xs">
+      <div className="space-y-1 self-start rounded-xl bg-muted p-3 text-xs lg:col-start-1">
         <p className="font-extrabold">Teman tidak perlu login, tanpa potongan admin</p>
         <p className="leading-relaxed text-ink-soft">
           Teman transfer langsung ke rekening atau QRIS pribadimu. Foto struk disimpan privat dan
           dihapus otomatis setelah 30 hari.
         </p>
       </div>
-    </main>
+    </div>
   );
 }

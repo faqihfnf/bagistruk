@@ -189,11 +189,11 @@ function SavedMethodPicker({
   if (saved === null) return null;
   if (saved.length === 0) {
     return (
-      <p className="text-xs text-ink-soft">
-        <Link href="/dashboard/payments" className="font-bold text-ink underline underline-offset-2">
-          Simpan rekening atau QRIS
-        </Link>{" "}
-        supaya form ini terisi otomatis lain kali.
+      <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-soft">
+        <span>Form ini terisi otomatis lain kali kalau kamu</span>
+        <Link href="/dashboard/payments" className="inline-flex min-h-11 items-center font-bold text-ink underline underline-offset-2">
+          menyimpan rekening atau QRIS
+        </Link>
       </p>
     );
   }

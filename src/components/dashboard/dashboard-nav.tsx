@@ -32,10 +32,16 @@ export function DashboardTopNav({ className }: { className?: string }) {
   );
 }
 
-/** Mobile tab bar; with a single destination there is nothing to switch between, so it hides. */
+/** Pages where the tab bar would only take room from a task in progress. */
+const FOCUSED_PATHS = new Set(["/dashboard/new"]);
+
+/**
+ * Mobile tab bar. It hides during the scan flow, where the screen belongs to the bill being made,
+ * and when there is a single destination, since there is nothing to switch between.
+ */
 export function DashboardBottomNav({ className }: { className?: string }) {
   const pathname = usePathname();
-  if (DASHBOARD_NAV.length < 2) return null;
+  if (DASHBOARD_NAV.length < 2 || FOCUSED_PATHS.has(pathname)) return null;
   return (
     <nav
       aria-label="Menu dashboard"

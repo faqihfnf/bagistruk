@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${jakarta.variable} ${jetbrains.variable} antialiased`}>
       <body className="min-h-dvh">
-        {/* Landing and dashboard use the full width; the scan flow and /b/[slug] wrap themselves in MobileFrame. */}
+        {/* Every page is responsive: the dashboard shell or PageFrame sets the column width. */}
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
