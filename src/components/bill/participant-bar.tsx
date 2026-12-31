@@ -30,7 +30,8 @@ export function ParticipantBar({
 
   return (
     <>
-      <div className="sticky top-0 z-10 -mx-4 space-y-2 border-b-2 border-dashed border-ink/30 bg-canvas px-4 pb-2.5 pt-3">
+      {/* Sticks under the 64px dashboard header; bleeds to the page edge until the desktop column layout. */}
+      <div className="sticky top-16 z-10 -mx-4 space-y-2 border-b-2 border-dashed border-ink/30 bg-canvas px-4 pb-2.5 pt-3 md:-mx-6 md:px-6 lg:mx-0 lg:px-0">
         <p className="text-sm font-extrabold">Pilih orang, lalu ketuk menu yang dia pesan</p>
 
         {participants.length > 0 && (

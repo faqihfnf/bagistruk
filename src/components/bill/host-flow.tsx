@@ -2,24 +2,14 @@
 
 import { use, useCallback, useState } from "react";
 import { browser } from "react-dom";
-import { AppHeader } from "@/components/layout/app-header";
 import { useBillDraft, type HostStep } from "@/hooks/use-bill-draft";
 import { useReceiptScan, type ReceiptPreview, type ScanResult } from "@/hooks/use-receipt-scan";
 import { managePath, rememberHostToken } from "@/lib/client/host-tokens";
 import { isPaymentEmpty, paymentPatchFor, type ScanSetup } from "@/lib/saved-presets";
 import { AssignStep } from "./assign-step";
 import { ReviewStep } from "./review-step";
+import { StepHeader } from "./step-header";
 import { UploadStep, type QuotaLeft } from "./upload-step";
-
-const STEP_NUMBER: Record<HostStep, number> = { upload: 1, review: 2, assign: 3 };
-
-function StepChip({ step }: { step: HostStep }) {
-  return (
-    <span className="shrink-0 whitespace-nowrap rounded-md border-2 border-ink bg-muted px-2 py-0.5 font-mono text-[11px] font-bold">
-      Langkah {STEP_NUMBER[step]}/3
-    </span>
-  );
-}
 
 interface HostFlowProps {
   /** Saved presets and scan quota, or null when they could not be loaded (see setupError). */
@@ -79,8 +69,8 @@ export function HostFlow({ setup, setupError }: HostFlowProps) {
   };
 
   return (
-    <>
-      <AppHeader homeHref="/dashboard" aside={<StepChip step={step} />} />
+    <div className="space-y-5">
+      <StepHeader step={step} />
       {step === "upload" && (
         <UploadStep
           title={draft.title}
@@ -118,18 +108,18 @@ export function HostFlow({ setup, setupError }: HostFlowProps) {
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 
 export function HostFlowFallback() {
   return (
-    <>
-      <AppHeader homeHref="/dashboard" />
-      <main className="flex-1 space-y-3 px-4 py-5" aria-busy="true">
+    <div className="space-y-5" aria-busy="true">
+      <StepHeader step="upload" />
+      <div className="space-y-3">
         <h1 className="text-2xl font-extrabold leading-tight tracking-[-0.02em]">Bagi tagihan dari foto struk</h1>
         <p className="text-sm text-ink-soft">Menyiapkan halaman...</p>
-      </main>
-    </>
+      </div>
+    </div>
   );
 }

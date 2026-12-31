@@ -20,6 +20,7 @@ import { membersToAdd, type SavedGroup, type ScanPresets } from "@/lib/saved-pre
 import { AssignItemList } from "./assign-item-list";
 import { GroupPresets } from "./group-presets";
 import { ParticipantBar } from "./participant-bar";
+import { ParticipantTotals } from "./participant-totals";
 import { PaymentForm } from "./payment-form";
 
 interface AssignStepProps {
@@ -85,103 +86,110 @@ export function AssignStep({ draft, dispatch, presets, presetsError, onBack, onP
   }
 
   return (
-    <main className="flex-1 space-y-4 px-4 pb-5">
-      <ParticipantBar
-        participants={draft.participants}
-        selectedId={selected?.id ?? null}
-        selectedTotal={selectedTotal}
-        onSelect={setSelectedId}
-        onAdd={(name) => {
-          const id = createDraftId();
-          dispatch({ type: "addParticipant", id, name });
-          setSelectedId(id);
-        }}
-        onRemove={(id) => {
-          dispatch({ type: "removeParticipant", id });
-          setSelectedId(draft.participants.find((p) => p.id !== id)?.id ?? null);
-        }}
-      />
+    // Desktop: choosing who ate what on the left; shares, transfer details and publishing on the right.
+    <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="space-y-4">
+        <ParticipantBar
+          participants={draft.participants}
+          selectedId={selected?.id ?? null}
+          selectedTotal={selectedTotal}
+          onSelect={setSelectedId}
+          onAdd={(name) => {
+            const id = createDraftId();
+            dispatch({ type: "addParticipant", id, name });
+            setSelectedId(id);
+          }}
+          onRemove={(id) => {
+            dispatch({ type: "removeParticipant", id });
+            setSelectedId(draft.participants.find((p) => p.id !== id)?.id ?? null);
+          }}
+        />
 
-      {presets && <GroupPresets groups={presets.groups} onPick={addGroup} />}
+        {presets && <GroupPresets groups={presets.groups} onPick={addGroup} />}
 
-      {presetsError && (
-        <Notice tone="info" title="Rekening dan grup tersimpan belum termuat">
-          {presetsError} Kamu tetap bisa mengisi semuanya manual di halaman ini.
-        </Notice>
-      )}
+        {presetsError && (
+          <Notice tone="info" title="Rekening dan grup tersimpan belum termuat">
+            {presetsError} Kamu tetap bisa mengisi semuanya manual di halaman ini.
+          </Notice>
+        )}
 
-      <div className="space-y-1">
-        <h1 className="text-xl font-extrabold tracking-[-0.02em]">Siapa pesan apa?</h1>
-        <p className="text-sm text-ink-soft">
-          Menu yang dipilih lebih dari satu orang dibagi rata (÷2, ÷3, dan seterusnya).
-        </p>
+        <div className="space-y-1">
+          <h1 className="text-xl font-extrabold tracking-[-0.02em]">Siapa pesan apa?</h1>
+          <p className="text-sm text-ink-soft">
+            Menu yang dipilih lebih dari satu orang dibagi rata (÷2, ÷3, dan seterusnya).
+          </p>
+        </div>
+
+        {draft.participants.length === 0 ? (
+          <Notice tone="info" title="Belum ada peserta">
+            Tambahkan nama semua yang ikut makan, termasuk dirimu kalau ikut patungan.
+          </Notice>
+        ) : (
+          <Button size="sm" block onClick={() => dispatch({ type: "shareAllItemsEqually" })}>
+            Bagi rata semua menu ke {draft.participants.length} orang
+          </Button>
+        )}
+
+        <AssignItemList
+          items={draft.items}
+          participants={draft.participants}
+          assignments={draft.assignments}
+          selectedId={selected?.id ?? null}
+          onToggle={toggle}
+        />
+
+        {unassignedCount > 0 && draft.participants.length > 0 && (
+          <p role="status" className="rounded-xl border-2 border-ink bg-unpaid px-3 py-2 text-sm font-bold">
+            Masih ada {unassignedCount} menu yang belum dipilih siapa pun.
+          </p>
+        )}
       </div>
 
-      {draft.participants.length === 0 ? (
-        <Notice tone="info" title="Belum ada peserta">
-          Tambahkan nama semua yang ikut makan, termasuk dirimu kalau ikut patungan.
-        </Notice>
-      ) : (
-        <Button size="sm" block onClick={() => dispatch({ type: "shareAllItemsEqually" })}>
-          Bagi rata semua menu ke {draft.participants.length} orang
-        </Button>
-      )}
+      <div className="space-y-4">
+        <ParticipantTotals participants={draft.participants} summary={summary} />
 
-      <AssignItemList
-        items={draft.items}
-        participants={draft.participants}
-        assignments={draft.assignments}
-        selectedId={selected?.id ?? null}
-        onToggle={toggle}
-      />
+        <PaymentForm payment={draft.payment} dispatch={dispatch} saved={presets?.payments ?? null} />
 
-      {unassignedCount > 0 && draft.participants.length > 0 && (
-        <p role="status" className="rounded-xl border-2 border-ink bg-unpaid px-3 py-2 text-sm font-bold">
-          Masih ada {unassignedCount} menu yang belum dipilih siapa pun.
-        </p>
-      )}
+        {problems.length > 0 && (
+          <Notice tone="info" title="Sebelum menerbitkan link">
+            <ul className="list-disc space-y-0.5 pl-4">
+              {problems.map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
+          </Notice>
+        )}
 
-      <PaymentForm payment={draft.payment} dispatch={dispatch} saved={presets?.payments ?? null} />
+        {publishError && (
+          <Notice
+            tone="error"
+            title="Link belum terbit"
+            action={
+              <Button size="sm" variant="dark" onClick={() => void publish()}>
+                Coba lagi
+              </Button>
+            }
+          >
+            {publishError} Datamu tetap tersimpan di halaman ini.
+          </Notice>
+        )}
 
-      {problems.length > 0 && (
-        <Notice tone="info" title="Sebelum menerbitkan link">
-          <ul className="list-disc space-y-0.5 pl-4">
-            {problems.map((problem) => (
-              <li key={problem}>{problem}</li>
-            ))}
-          </ul>
-        </Notice>
-      )}
-
-      {publishError && (
-        <Notice
-          tone="error"
-          title="Link belum terbit"
-          action={
-            <Button size="sm" variant="dark" onClick={() => void publish()}>
-              Coba lagi
-            </Button>
-          }
-        >
-          {publishError} Datamu tetap tersimpan di halaman ini.
-        </Notice>
-      )}
-
-      <div className="space-y-2">
-        <Button
-          variant="primary"
-          block
-          disabled={problems.length > 0}
-          loading={publishing}
-          loadingLabel="Menerbitkan link..."
-          onClick={() => void publish()}
-        >
-          Terbitkan link tagihan
-        </Button>
-        <Button variant="muted" block disabled={publishing} onClick={onBack}>
-          Kembali ke koreksi struk
-        </Button>
+        <div className="space-y-2">
+          <Button
+            variant="primary"
+            block
+            disabled={problems.length > 0}
+            loading={publishing}
+            loadingLabel="Menerbitkan link..."
+            onClick={() => void publish()}
+          >
+            Terbitkan link tagihan
+          </Button>
+          <Button variant="muted" block disabled={publishing} onClick={onBack}>
+            Kembali ke koreksi struk
+          </Button>
+        </div>
       </div>
-    </main>
+    </div>
   );
 }
