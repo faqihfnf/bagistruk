@@ -4,6 +4,7 @@ import Link from "next/link";
 import { use, useEffect, useState, type ReactNode } from "react";
 import { browser } from "react-dom";
 import { AppHeader } from "@/components/layout/app-header";
+import { PageBody } from "@/components/layout/page-frame";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/field";
@@ -29,7 +30,15 @@ import { ShareCard } from "./share-card";
 
 const TONE_OPTIONS = [...REMINDER_TONES];
 
-function Frame({ slug, homeHref, children }: { slug: string; homeHref?: string; children: ReactNode }) {
+interface FrameProps {
+  slug: string;
+  homeHref?: string;
+  /** Loading and error states are a single notice; the loaded page uses the full two-column width. */
+  width?: "wide" | "narrow";
+  children: ReactNode;
+}
+
+function Frame({ slug, homeHref, width = "narrow", children }: FrameProps) {
   return (
     <>
       <AppHeader
@@ -40,7 +49,9 @@ function Frame({ slug, homeHref, children }: { slug: string; homeHref?: string; 
           </Link>
         }
       />
-      <div className="space-y-4 px-4 pb-10 pt-4">{children}</div>
+      <PageBody width={width} className="space-y-4">
+        {children}
+      </PageBody>
     </>
   );
 }
@@ -151,70 +162,76 @@ export function ManageBill({ slug }: { slug: string }) {
   };
 
   return (
-    <Frame slug={slug} homeHref={grantedBy === "account" ? "/dashboard" : undefined}>
-      <ProgressCard bill={bill} />
+    <Frame slug={slug} homeHref={grantedBy === "account" ? "/dashboard" : undefined} width="wide">
+      {/* Desktop: progress, notices and sharing on the left; the payment list gets the wider column.
+          The left column is not sticky: with the private-link card it can be taller than a laptop screen. */}
+      <div className="space-y-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="space-y-4">
+          <ProgressCard bill={bill} />
 
-      {state.refreshError !== null && (
-        <Notice
-          tone="warning"
-          title="Data terbaru gagal dimuat"
-          action={
-            <Button size="sm" onClick={retry}>
-              Muat ulang
-            </Button>
-          }
-        >
-          {errorMessage(state.refreshError)} Yang tampil sekarang adalah data terakhir yang berhasil dimuat.
-        </Notice>
-      )}
-      {bill.isExpired && (
-        <Notice tone="warning" title="Tagihan sudah kedaluwarsa">
-          Teman tidak bisa lagi menandai sudah bayar, dan foto struk serta bukti transfer sudah dihapus otomatis.
-          Kamu masih bisa mengubah status di sini.
-        </Notice>
-      )}
-      {media.unavailableReason && (
-        <Notice tone="info" title="Gambar belum bisa ditampilkan">
-          {media.unavailableReason}
-        </Notice>
-      )}
-      {bill.progress.pendingCount > 0 && (
-        <Notice tone="warning" title={`${bill.progress.pendingCount} orang menunggu konfirmasi`}>
-          Cek mutasi rekeningmu, lalu tandai lunas yang uangnya sudah masuk.
-        </Notice>
-      )}
+          {state.refreshError !== null && (
+            <Notice
+              tone="warning"
+              title="Data terbaru gagal dimuat"
+              action={
+                <Button size="sm" onClick={retry}>
+                  Muat ulang
+                </Button>
+              }
+            >
+              {errorMessage(state.refreshError)} Yang tampil sekarang adalah data terakhir yang berhasil dimuat.
+            </Notice>
+          )}
+          {bill.isExpired && (
+            <Notice tone="warning" title="Tagihan sudah kedaluwarsa">
+              Teman tidak bisa lagi menandai sudah bayar, dan foto struk serta bukti transfer sudah dihapus otomatis.
+              Kamu masih bisa mengubah status di sini.
+            </Notice>
+          )}
+          {media.unavailableReason && (
+            <Notice tone="info" title="Gambar belum bisa ditampilkan">
+              {media.unavailableReason}
+            </Notice>
+          )}
+          {bill.progress.pendingCount > 0 && (
+            <Notice tone="warning" title={`${bill.progress.pendingCount} orang menunggu konfirmasi`}>
+              Cek mutasi rekeningmu, lalu tandai lunas yang uangnya sudah masuk.
+            </Notice>
+          )}
 
-      <ShareCard
-        publicUrl={publicUrl}
-        manageUrl={grantedBy === "token" && token ? `${origin}${managePath(slug, token)}` : undefined}
-        groupSummary={groupSummary}
-      />
-
-      <section aria-labelledby="manage-participants" className="space-y-3">
-        <h2 id="manage-participants" className="text-xs font-extrabold uppercase">
-          Status pembayaran
-        </h2>
-        <SegmentedControl legend="Nada pengingat WA" value={tone} options={TONE_OPTIONS} onChange={setTone} />
-        {bill.participants.map((participant) => (
-          <ManageParticipant
-            key={participant.id}
-            participant={participant}
-            reminderUrl={whatsappShareUrl(
-              buildReminderMessage({
-                tone,
-                name: participant.name,
-                title: bill.title,
-                amount: participant.finalTotal,
-                link: publicUrl,
-              })
-            )}
-            onSetStatus={(status) => setStatus(participant.id, status)}
-            onShowProof={() => setProofFor(participant.id)}
+          <ShareCard
+            publicUrl={publicUrl}
+            manageUrl={grantedBy === "token" && token ? `${origin}${managePath(slug, token)}` : undefined}
+            groupSummary={groupSummary}
           />
-        ))}
-      </section>
+        </div>
 
-      <Link href="/dashboard/new" className={buttonClasses({ block: true, variant: "muted" })}>
+        <section aria-labelledby="manage-participants" className="space-y-3">
+          <h2 id="manage-participants" className="text-xs font-extrabold uppercase">
+            Status pembayaran
+          </h2>
+          <SegmentedControl legend="Nada pengingat WA" value={tone} options={TONE_OPTIONS} onChange={setTone} />
+          {bill.participants.map((participant) => (
+            <ManageParticipant
+              key={participant.id}
+              participant={participant}
+              reminderUrl={whatsappShareUrl(
+                buildReminderMessage({
+                  tone,
+                  name: participant.name,
+                  title: bill.title,
+                  amount: participant.finalTotal,
+                  link: publicUrl,
+                })
+              )}
+              onSetStatus={(status) => setStatus(participant.id, status)}
+              onShowProof={() => setProofFor(participant.id)}
+            />
+          ))}
+        </section>
+      </div>
+
+      <Link href="/dashboard/new" className={buttonClasses({ block: true, variant: "muted", className: "lg:w-auto" })}>
         Buat tagihan baru
       </Link>
 
