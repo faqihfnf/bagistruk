@@ -1,14 +1,61 @@
-import { ArrowRight, ChevronDown, Sparkles } from "lucide-react";
+import { ArrowRight, Briefcase, ChevronDown, House, PartyPopper, Repeat, Sparkles } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Brand } from "@/components/layout/brand";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/components/ui/cn";
-import { FAQ, FEATURES, HOW_IT_WORKS } from "./content";
+import { FAQ, FEATURES, HOW_IT_WORKS, USE_CASES } from "./content";
+import { demoFriendView } from "./demo-bill";
+import { FriendPreview } from "./friend-preview";
 import { ReceiptIllustration } from "./receipt-illustration";
+import { ReminderPreview } from "./reminder-preview";
+import { SplitDemo } from "./split-demo";
 
 const SCAN_PATH = "/dashboard/new";
 const container = "mx-auto w-full max-w-5xl px-4 sm:px-6";
+
+const NAV_LINKS = [
+  { href: "#cara-kerja", label: "Cara kerja" },
+  { href: "#coba", label: "Coba" },
+  { href: "#fitur", label: "Fitur" },
+  { href: "#faq", label: "FAQ" },
+] as const;
+
+const USE_CASE_ICONS = { office: Briefcase, home: House, party: PartyPopper, repeat: Repeat } as const;
+
+/** One landing section: a full-width band with a heading and an optional lead line. */
+function Section({
+  id,
+  tone,
+  title,
+  intro,
+  children,
+}: {
+  id?: string;
+  tone: "canvas" | "muted";
+  title: string;
+  intro?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={id ? `${id}-judul` : undefined}
+      className={cn("scroll-mt-16 border-t-2 border-ink", tone === "muted" ? "bg-muted" : "bg-canvas")}
+    >
+      <div className={cn(container, "py-10 md:py-12")}>
+        <div className="mb-5 max-w-2xl space-y-1.5">
+          <h2 id={id ? `${id}-judul` : undefined} className="text-xl font-extrabold tracking-[-0.02em]">
+            {title}
+          </h2>
+          {intro && <p className="text-sm leading-relaxed text-ink/75">{intro}</p>}
+        </div>
+        {children}
+      </div>
+    </section>
+  );
+}
 
 function LandingNav() {
   return (
@@ -18,15 +65,11 @@ function LandingNav() {
           <Brand className="text-xl" />
         </Link>
         <nav aria-label="Bagian halaman" className="hidden items-center gap-6 text-sm font-extrabold md:flex">
-          <a href="#cara-kerja" className="flex min-h-11 items-center text-ink/80 hover:text-ink">
-            Cara kerja
-          </a>
-          <a href="#fitur" className="flex min-h-11 items-center text-ink/80 hover:text-ink">
-            Fitur
-          </a>
-          <a href="#faq" className="flex min-h-11 items-center text-ink/80 hover:text-ink">
-            FAQ
-          </a>
+          {NAV_LINKS.map((link) => (
+            <a key={link.href} href={link.href} className="flex min-h-11 items-center text-ink/80 hover:text-ink">
+              {link.label}
+            </a>
+          ))}
         </nav>
         <div className="flex items-center gap-2">
           <Link href="/login" className={buttonClasses({ size: "sm" })}>
@@ -60,8 +103,8 @@ function Hero() {
             <Link href={SCAN_PATH} className={buttonClasses({ variant: "primary" })}>
               Mulai scan struk <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
-            <a href="#cara-kerja" className={buttonClasses({ elevated: true })}>
-              Lihat cara kerja
+            <a href="#coba" className={buttonClasses({ elevated: true })}>
+              Coba tanpa daftar
             </a>
           </div>
           <p className="text-xs font-bold text-ink-soft">
@@ -101,7 +144,7 @@ function HowItWorks() {
 
 function Features() {
   return (
-    <section id="fitur" className="scroll-mt-16 border-t-2 border-ink bg-canvas">
+    <section id="fitur" className="scroll-mt-16 border-t-2 border-ink bg-muted">
       <div className={cn(container, "py-10 md:py-12")}>
         <h2 className="mb-5 text-xl font-extrabold tracking-[-0.02em]">Dirancang untuk patungan sehari-hari</h2>
         <div className="grid gap-4 md:grid-cols-3">
@@ -149,6 +192,88 @@ function Faq() {
   );
 }
 
+function TryIt() {
+  return (
+    <Section
+      id="coba"
+      tone="canvas"
+      title="Coba bagi struk ini, tanpa daftar"
+      intro="Ini langkah yang sama dengan di aplikasi. Pilih nama, lalu ketuk menu yang dia pesan. Ongkir dan voucher langsung terbagi sesuai porsi."
+    >
+      <SplitDemo startHref={SCAN_PATH} />
+    </Section>
+  );
+}
+
+function FriendSide() {
+  return (
+    <Section
+      id="sisi-teman"
+      tone="muted"
+      title="Yang dilihat teman saat membuka link"
+      intro="Tanpa daftar akun dan tanpa instal aplikasi. Cukup buka link dari grup WhatsApp di browser HP."
+    >
+      <FriendPreview />
+    </Section>
+  );
+}
+
+function Reminders() {
+  return (
+    <Section id="pengingat" tone="canvas" title="Mengingatkan tanpa canggung">
+      <ReminderPreview amount={demoFriendView("rina").participant.finalTotal} />
+    </Section>
+  );
+}
+
+function UseCases() {
+  return (
+    <Section id="untuk-siapa" tone="canvas" title="Cocok untuk patungan apa saja">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {USE_CASES.map((useCase) => {
+          const Icon = USE_CASE_ICONS[useCase.icon];
+          return (
+            <li key={useCase.title}>
+              <Card as="div" className="h-full space-y-2 p-4">
+                <span className="flex size-10 items-center justify-center rounded-lg border-2 border-ink bg-info">
+                  <Icon aria-hidden="true" className="size-5" />
+                </span>
+                <h3 className="text-sm font-extrabold">{useCase.title}</h3>
+                <p className="text-sm leading-relaxed text-ink/75">{useCase.body}</p>
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
+function ClosingCta() {
+  return (
+    <section aria-labelledby="ajakan-judul" className="border-t-2 border-ink bg-ink text-canvas">
+      <div className={cn(container, "flex flex-col gap-5 py-10 md:flex-row md:items-center md:justify-between md:py-12")}>
+        <div className="max-w-xl space-y-1.5">
+          <h2 id="ajakan-judul" className="text-2xl font-extrabold tracking-[-0.02em]">
+            Tagihan berikutnya, cukup foto strukmu.
+          </h2>
+          <p className="text-sm leading-relaxed text-canvas/80">
+            Gratis, tanpa potongan admin. Teman yang kamu tagih tidak perlu daftar.
+          </p>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Link href={SCAN_PATH} className={buttonClasses({ variant: "primary" })}>
+            Mulai gratis <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+          <Link href="/login" className={buttonClasses()}>
+            Sudah punya akun? Masuk
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function LandingFooter() {
   return (
     <footer className="border-t-2 border-ink bg-canvas">
@@ -172,8 +297,13 @@ export function LandingPage() {
       <main className="flex-1">
         <Hero />
         <HowItWorks />
+        <TryIt />
+        <FriendSide />
+        <Reminders />
         <Features />
+        <UseCases />
         <Faq />
+        <ClosingCta />
       </main>
       <LandingFooter />
     </div>
