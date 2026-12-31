@@ -40,6 +40,29 @@ export const FEATURES = [
   },
 ] as const;
 
+export const USE_CASES = [
+  {
+    icon: "office",
+    title: "Makan siang kantor",
+    body: "Satu orang bayar di kasir. PPN dan service charge ikut terbagi sesuai porsi makan tiap orang.",
+  },
+  {
+    icon: "home",
+    title: "Pesan online bareng di kos",
+    body: "Long screenshot GoFood, GrabFood, atau ShopeeFood terbaca. Ongkir dan voucher dibagi proporsional.",
+  },
+  {
+    icon: "party",
+    title: "Nongkrong dan ulang tahun",
+    body: "Camilan yang dimakan bareng cukup ditandai untuk beberapa orang, otomatis dibagi rata.",
+  },
+  {
+    icon: "repeat",
+    title: "Patungan rutin",
+    body: "Simpan grup teman dan rekeningmu sekali. Tagihan berikutnya tinggal pilih grup, rekening terisi sendiri.",
+  },
+] as const;
+
 export const FAQ = [
   {
     question: "Apakah teman yang ditagih harus daftar akun atau instal aplikasi?",
