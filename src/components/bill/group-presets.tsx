@@ -15,12 +15,11 @@ export function GroupPresets({ groups, onPick }: GroupPresetsProps) {
 
   if (usable.length === 0) {
     return (
-      <p className="text-xs text-ink-soft">
-        Sering patungan dengan orang yang sama?{" "}
-        <Link href="/dashboard/groups" className="font-bold text-ink underline underline-offset-2">
-          Simpan sebagai grup
-        </Link>{" "}
-        supaya cukup satu ketukan.
+      <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-soft">
+        <span>Sering patungan dengan orang yang sama? Cukup satu ketukan kalau</span>
+        <Link href="/dashboard/groups" className="inline-flex min-h-11 items-center font-bold text-ink underline underline-offset-2">
+          disimpan sebagai grup
+        </Link>
       </p>
     );
   }
