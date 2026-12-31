@@ -2,7 +2,7 @@
 
 Foto struk restoran atau screenshot GoFood/GrabFood/ShopeeFood, bagi per menu ke teman, lalu kirim satu link tagihan lewat WhatsApp. Teman membuka link tanpa daftar akun, melihat rincian bagiannya, dan transfer langsung ke rekening atau QRIS Host. Tidak ada payment gateway.
 
-Host masuk dengan Google atau link email untuk membuat tagihan. Akun menyimpan riwayat struk, rekening dan QRIS, grup teman, serta nada pengingat bawaan.
+Semua halaman responsif: satu kolom di HP, dua kolom di desktop. Host masuk dengan Google atau link email untuk membuat tagihan. Akun menyimpan riwayat struk, rekening dan QRIS, grup teman, serta nada pengingat bawaan.
 
 Spesifikasi produk ada di [PRD.md](PRD.md), aturan kerja di [AGENTS.md](AGENTS.md), dan token visual di [docs/design-tokens.md](docs/design-tokens.md).
 

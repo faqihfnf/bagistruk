@@ -1,6 +1,6 @@
 # Besok Pagi: Panduan Lanjut BagiStruk
 
-Ringkasnya: MVP (Phase 1 sampai 4) selesai dalam 8 PR, rate limit di PR #9, lalu v2 dalam 4 PR (#10 sampai #13): landing page, login Better Auth, dashboard riwayat struk, rekening & QRIS tersimpan, grup teman, serta pengaturan & kuota. PR #14 menambahkan Cloudflare Turnstile di form link masuk. Semua PR di-merge dengan `gh pr merge --merge --delete-branch` setelah CI hijau. `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` lulus dengan `.env` kosong. Alur lengkap sudah diuji end-to-end di browser terhadap Postgres sungguhan (PGlite), tetapi **belum pernah menyentuh Neon, R2, Sumopod, Google OAuth, dan Resend asli** karena kredensialnya belum ada. Bagian 6 adalah daftar yang perlu dicek pertama kali.
+Ringkasnya: MVP (Phase 1 sampai 4) selesai dalam 8 PR, rate limit di PR #9, lalu v2 dalam 4 PR (#10 sampai #13): landing page, login Better Auth, dashboard riwayat struk, rekening & QRIS tersimpan, grup teman, serta pengaturan & kuota. PR #14 menambahkan Cloudflare Turnstile di form link masuk, dan PR #15 membuat alur scan serta halaman tagihan responsif (dua kolom di desktop). Semua PR di-merge dengan `gh pr merge --merge --delete-branch` setelah CI hijau. `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` lulus dengan `.env` kosong. Alur lengkap sudah diuji end-to-end di browser terhadap Postgres sungguhan (PGlite), tetapi **belum pernah menyentuh Neon, R2, Sumopod, Google OAuth, dan Resend asli** karena kredensialnya belum ada. Bagian 6 adalah daftar yang perlu dicek pertama kali.
 
 ## 1. Variabel `.env` yang perlu diisi
 
@@ -143,6 +143,7 @@ Lalu alur lengkap:
 Fitur v2:
 
 - [ ] **Landing** (`/`): rapi di HP dan desktop; "Mulai gratis" membawa ke login lalu ke `/dashboard/new`.
+- [ ] **Desktop**: di laptop, alur scan tampil di dalam dashboard (navbar atas). Langkah 2 menampilkan foto struk di samping daftar menu, langkah 3 menampilkan bagian tiap orang dan tujuan transfer di kolom kanan. Halaman tagihan dan halaman kelola terbagi dua kolom. Di HP semuanya tetap satu kolom, dan bar menu bawah disembunyikan selama scan.
 - [ ] **Login email**: link dari email (atau terminal) membuka dashboard. Link yang sama dipakai lagi menampilkan "Link masuk tidak berlaku".
 - [ ] **Login Google**: tombol hanya muncul kalau kedua variabel Google terisi. Setelah memilih akun, kembali ke halaman yang dituju. Di Pengaturan muncul "Google terhubung".
 - [ ] **Halaman teman tetap tanpa login**: buka `/b/[slug]` di jendela private. Rincian, salin, QRIS, dan "Saya Sudah Bayar" jalan tanpa masuk.
@@ -175,6 +176,7 @@ Fitur v2:
 | #12 | `feat/dashboard-history` | Dashboard riwayat struk (statistik, filter, cari, hapus beserta gambar R2), shell dashboard, akses halaman kelola lewat akun pemilik. |
 | #13 | `feat/payments-groups-settings` | Rekening & QRIS tersimpan, grup teman, pengaturan (profil, kuota 20 scan/bulan, nada WA bawaan, keluar), isi otomatis dan preset grup di langkah 3, FAQ kuota. |
 | #14 | `feat/turnstile-login` | Cloudflare Turnstile di form link masuk (plugin captcha Better Auth), pesan error captcha dalam bahasa Indonesia, penanganan koneksi putus di tombol login. |
+| #15 | `feat/responsive-flows` | Alur scan masuk ke shell dashboard, `MobileFrame` 440 px diganti layout responsif: dua kolom mulai 1024 px untuk langkah 1–3, halaman tagihan, dan halaman kelola; sheet jadi dialog di tengah mulai 768 px; tautan petunjuk di langkah 3 dibuat 44 px. |
 
 Tidak ada PR yang perlu di-merge lokal; `gh` sudah login dan semua merge lewat GitHub.
 

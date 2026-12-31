@@ -29,7 +29,7 @@
 | **Object Storage** | **Cloudflare R2** | Upload gambar langsung dari browser via *Presigned URL*. Wajib pasang *Object Lifecycle Rule* untuk menghapus gambar otomatis setelah 30 hari. |
 | **AI Vision / Parsing** | **Sumopod** (OpenAI-compatible endpoint) | **Tanpa LlamaParse.** Kirim gambar langsung ke model Vision (misal Gemini Flash / GPT-4o-mini) dengan *Structured JSON Output* + validasi **Zod**. |
 | **Utilitas Client** | `browser-image-compression`, `jsqr`, `qrcode` | Kompresi lebar-saja di client; baca/render QRIS di browser. |
-| **Styling** | Tailwind CSS (Refined / Soft Neobrutalism) | Mobile-first container (`max-w-[440px]` centered di desktop). |
+| **Styling** | Tailwind CSS (Refined / Soft Neobrutalism) | Responsif: dirancang mobile-first, lalu dua kolom di desktop (`max-w-5xl`). |
 
 ---
 

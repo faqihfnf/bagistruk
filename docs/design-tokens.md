@@ -4,7 +4,7 @@
 Metafora **struk digital modern** dipadukan dengan **Soft Neobrutalism**: batas tegas, bayangan keras yang tipis (tidak berat di layar HP), latar kertas hangat, dan warna cerah terbatas hanya untuk status fungsional serta aksi utama.
 
 ## 2. Layout & Container
-* **Mobile-First Frame:** `max-w-[440px] mx-auto min-h-dvh`
+* **Frame responsif:** dirancang dari layar HP (375–430px) lalu melebar. Konten memakai kolom `max-w-5xl mx-auto` dengan `px-4 md:px-6`; mulai `lg` (1024px) alur scan, halaman tagihan, dan halaman kelola memakai dua kolom (konten utama + kolom ringkasan/aksi yang menempel saat scroll). Halaman berisi satu notice memakai `max-w-xl`.
 * **Padding Horizontal:** `px-4` (`16px`)
 * **Pemisah Struk:** `border-t-2 border-dashed border-neutral-300`
 
