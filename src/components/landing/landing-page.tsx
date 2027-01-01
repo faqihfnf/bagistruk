@@ -5,6 +5,8 @@ import { Brand } from "@/components/layout/brand";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/components/ui/cn";
+import { CONTACT_EMAIL } from "@/components/legal/content";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { FAQ, FEATURES, HOW_IT_WORKS, USE_CASES } from "./content";
 import { demoFriendView } from "./demo-bill";
 import { FriendPreview } from "./friend-preview";
@@ -283,8 +285,16 @@ function LandingFooter() {
           "flex flex-col items-center justify-between gap-2 py-6 text-center text-xs font-bold text-ink-soft sm:flex-row sm:text-left"
         )}
       >
-        <Brand className="text-base text-ink" />
-        <p>Bagi tagihan makan bareng tanpa hitung manual.</p>
+        <div className="space-y-1">
+          <Brand className="block text-base text-ink" />
+          <p>Bagi tagihan makan bareng tanpa hitung manual.</p>
+        </div>
+        <nav aria-label="Informasi" className="flex flex-wrap items-center justify-center gap-x-5 text-ink">
+          <LegalLinks className="text-xs" />
+          <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-11 items-center text-xs font-extrabold hover:underline">
+            {CONTACT_EMAIL}
+          </a>
+        </nav>
       </div>
     </footer>
   );
