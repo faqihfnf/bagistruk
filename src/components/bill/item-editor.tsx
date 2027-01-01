@@ -6,7 +6,16 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/components/ui/cn";
 import { MoneyField, TextField } from "@/components/ui/field";
 import { Money } from "@/components/ui/money";
-import type { DraftAction, DraftItem } from "@/lib/bill-draft";
+import { QtyStepper } from "@/components/ui/qty-stepper";
+import {
+  MAX_ITEM_QTY,
+  MIN_ITEM_QTY,
+  unitPriceOf,
+  withQty,
+  withUnitPrice,
+  type DraftAction,
+  type DraftItem,
+} from "@/lib/bill-draft";
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -27,7 +36,7 @@ function ItemRow({ item, index, dispatch }: { item: DraftItem; index: number; di
     dispatch({ type: "updateItem", id: item.id, patch });
 
   return (
-    <li className={cn("space-y-2 px-3 py-3", low && "bg-pending-soft")}>
+    <li className={cn("@container space-y-2 px-3 py-3", low && "bg-pending-soft")}>
       <div className="flex items-end gap-2">
         <TextField
           label={`Menu ${index + 1}`}
@@ -39,28 +48,32 @@ function ItemRow({ item, index, dispatch }: { item: DraftItem; index: number; di
         />
         <RemoveButton label={`Hapus ${item.name || `menu ${index + 1}`}`} onClick={() => dispatch({ type: "removeItem", id: item.id })} />
       </div>
-      <div className="grid grid-cols-[4.5rem_1fr] gap-2">
-        <TextField
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 @sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
+        <QtyStepper
           label="Qty"
-          inputMode="numeric"
-          value={String(item.qty)}
-          onChange={(event) => {
-            const qty = Number.parseInt(event.target.value.replace(/\D/g, "") || "1", 10);
-            update({ qty: Math.min(Math.max(qty, 1), 999) });
-          }}
-          inputClassName="text-center font-mono tabular-nums"
+          value={item.qty}
+          min={MIN_ITEM_QTY}
+          max={MAX_ITEM_QTY}
+          itemName={item.name}
+          onValueChange={(qty) => update(withQty(item, qty))}
         />
         <MoneyField
-          label="Harga total baris"
-          value={item.lineTotal}
-          onValueChange={(lineTotal) => update({ lineTotal })}
+          label="Harga satuan"
+          value={unitPriceOf(item)}
+          onValueChange={(unitPrice) => update(withUnitPrice(item, unitPrice))}
           hint={
-            item.qty > 1 && item.lineTotal > 0 ? (
+            item.lineTotal % item.qty !== 0 ? (
               <>
-                <Money value={Math.round(item.lineTotal / item.qty)} /> per porsi
+                Dibulatkan dari <Money value={item.lineTotal} /> ÷ {item.qty}
               </>
             ) : undefined
           }
+        />
+        <MoneyField
+          label="Total"
+          value={item.lineTotal}
+          onValueChange={(lineTotal) => update({ lineTotal })}
+          className="col-start-2 @sm:col-start-auto"
         />
       </div>
       {low && (
