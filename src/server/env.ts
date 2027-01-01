@@ -4,6 +4,8 @@
  * actually needs that integration.
  */
 
+import { parseMailbox } from "@/server/email/mime";
+
 export type EnvKey =
   | "DATABASE_URL"
   | "R2_ACCOUNT_ID"
@@ -18,7 +20,10 @@ export type EnvKey =
   | "BETTER_AUTH_URL"
   | "GOOGLE_CLIENT_ID"
   | "GOOGLE_CLIENT_SECRET"
-  | "RESEND_API_KEY"
+  | "SMTP_HOST"
+  | "SMTP_PORT"
+  | "SMTP_USERNAME"
+  | "SMTP_PASSWORD"
   | "EMAIL_FROM"
   | "TURNSTILE_SITE_KEY"
   | "TURNSTILE_SECRET_KEY";
@@ -39,6 +44,8 @@ export class MissingEnvError extends Error {
 }
 
 export const DEFAULT_SUMOPOD_BASE_URL = "https://ai.sumopod.com/v1";
+/** SMTP over implicit TLS, the only mode the email client supports (see email/smtp.ts). */
+export const DEFAULT_SMTP_PORT = 465;
 export const DEFAULT_SUMOPOD_VISION_MODEL = "gemini/gemini-3.5-flash-lite";
 
 function readEnv(key: EnvKey): string | undefined {
@@ -111,22 +118,49 @@ export function getAuthConfig() {
   };
 }
 
-/** Both keys or neither. Only one of the pair set is a half-finished setup, reported by name. */
-function optionalPair<K extends EnvKey>(feature: string, keys: readonly [K, K]): Record<K, string> | null {
+/** All keys or none. A partly filled group is a half-finished setup, reported by name. */
+function optionalGroup<K extends EnvKey>(feature: string, keys: readonly K[]): Record<K, string> | null {
   if (keys.every((key) => readEnv(key) === undefined)) return null;
   return requireEnv(feature, keys);
 }
 
 /** Google sign-in, or null when GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are both empty. */
 export function getGoogleConfig() {
-  const env = optionalPair("Login Google", ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]);
+  const env = optionalGroup("Login Google", ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]);
   return env && { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET };
 }
 
-/** Resend credentials for magic-link emails, or null when both are empty. */
+const EMAIL_FEATURE = "Email link masuk";
+export const EMAIL_ENV_KEYS = ["SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "EMAIL_FROM"] as const;
+
+/**
+ * SMTP account for magic-link emails (Sumopod SMTP in production), or null when all four keys
+ * are empty. SMTP_PORT is optional and must be an implicit-TLS port, normally 465.
+ */
 export function getEmailConfig() {
-  const env = optionalPair("Email link masuk", ["RESEND_API_KEY", "EMAIL_FROM"]);
-  return env && { apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM };
+  const env = optionalGroup(EMAIL_FEATURE, EMAIL_ENV_KEYS);
+  if (!env) return null;
+
+  const rawPort = readEnv("SMTP_PORT");
+  const port = rawPort === undefined ? DEFAULT_SMTP_PORT : Number(rawPort);
+  if (!Number.isInteger(port) || port < 1 || port > 65535 || port === 25 || port === 587) {
+    throw new MissingEnvError(
+      EMAIL_FEATURE,
+      ["SMTP_PORT"],
+      `SMTP_PORT "${rawPort}" tidak bisa dipakai. Pakai port SMTP dengan TLS langsung, biasanya 465 (atau kosongkan). Port 587 (STARTTLS) tidak jalan di Cloudflare Workers, dan port 25 diblokir.`
+    );
+  }
+
+  const from = parseMailbox(env.EMAIL_FROM);
+  if (!from) {
+    throw new MissingEnvError(
+      EMAIL_FEATURE,
+      ["EMAIL_FROM"],
+      'EMAIL_FROM harus berupa satu alamat email, mis. "BagiStruk <login@bagistruk.my.id>".'
+    );
+  }
+
+  return { host: env.SMTP_HOST, port, username: env.SMTP_USERNAME, password: env.SMTP_PASSWORD, from };
 }
 
 /**
@@ -134,6 +168,6 @@ export function getEmailConfig() {
  * is public and reaches the browser through the login page; the secret stays on the server.
  */
 export function getTurnstileConfig() {
-  const env = optionalPair("Verifikasi Turnstile", ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"]);
+  const env = optionalGroup("Verifikasi Turnstile", ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"]);
   return env && { siteKey: env.TURNSTILE_SITE_KEY, secretKey: env.TURNSTILE_SECRET_KEY };
 }

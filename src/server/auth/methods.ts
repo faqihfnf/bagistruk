@@ -2,8 +2,8 @@ import { MissingEnvError, getEmailConfig, getGoogleConfig, getTurnstileConfig } 
 
 export interface LoginMethods {
   google: boolean;
-  /** "terminal": `next dev` without Resend keys prints the link instead of sending it. */
-  email: "resend" | "terminal" | "off";
+  /** "terminal": `next dev` without SMTP keys prints the link instead of sending it. */
+  email: "smtp" | "terminal" | "off";
   /** Public Turnstile site key when the magic-link form must carry a captcha token. */
   turnstileSiteKey: string | null;
   /** Half-finished setup worth showing on the login page, e.g. only one Google key set. */
@@ -28,7 +28,7 @@ export function getLoginMethods(): LoginMethods {
   const turnstile = probe(getTurnstileConfig, problems);
   return {
     google: google !== null,
-    email: email ? "resend" : process.env.NODE_ENV === "development" ? "terminal" : "off",
+    email: email ? "smtp" : process.env.NODE_ENV === "development" ? "terminal" : "off",
     turnstileSiteKey: turnstile?.siteKey ?? null,
     problems,
   };

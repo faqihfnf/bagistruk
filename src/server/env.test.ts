@@ -85,8 +85,7 @@ describe("auth env accessors", () => {
   it("treats Google and email login as off when both keys are empty", () => {
     vi.stubEnv("GOOGLE_CLIENT_ID", "");
     vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
-    vi.stubEnv("RESEND_API_KEY", "");
-    vi.stubEnv("EMAIL_FROM", "");
+    for (const key of ["SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "EMAIL_FROM"]) vi.stubEnv(key, "");
     expect(getGoogleConfig()).toBeNull();
     expect(getEmailConfig()).toBeNull();
   });
@@ -101,9 +100,49 @@ describe("auth env accessors", () => {
       expect((error as MissingEnvError).missing).toEqual(["GOOGLE_CLIENT_SECRET"]);
     }
 
-    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("SMTP_HOST", "smtp.sumopod.test");
+    vi.stubEnv("SMTP_USERNAME", "");
+    vi.stubEnv("SMTP_PASSWORD", "");
+    vi.stubEnv("EMAIL_FROM", "");
+    try {
+      getEmailConfig();
+      expect.unreachable("getEmailConfig should throw");
+    } catch (error) {
+      expect((error as MissingEnvError).missing).toEqual(["SMTP_USERNAME", "SMTP_PASSWORD", "EMAIL_FROM"]);
+    }
+  });
+
+  it("reads the SMTP account, defaulting to implicit TLS on port 465", () => {
+    vi.stubEnv("SMTP_HOST", "smtp.sumopod.test");
+    vi.stubEnv("SMTP_PORT", "");
+    vi.stubEnv("SMTP_USERNAME", "login@bagistruk.example");
+    vi.stubEnv("SMTP_PASSWORD", "rahasia");
     vi.stubEnv("EMAIL_FROM", "BagiStruk <login@bagistruk.example>");
-    expect(getEmailConfig()).toEqual({ apiKey: "re_test", from: "BagiStruk <login@bagistruk.example>" });
+    expect(getEmailConfig()).toEqual({
+      host: "smtp.sumopod.test",
+      port: 465,
+      username: "login@bagistruk.example",
+      password: "rahasia",
+      from: { name: "BagiStruk", address: "login@bagistruk.example" },
+    });
+
+    vi.stubEnv("SMTP_PORT", "2465");
+    expect(getEmailConfig()?.port).toBe(2465);
+  });
+
+  it("rejects STARTTLS and blocked ports, a non-numeric port, and a sender that is not one address", () => {
+    vi.stubEnv("SMTP_HOST", "smtp.sumopod.test");
+    vi.stubEnv("SMTP_USERNAME", "login@bagistruk.example");
+    vi.stubEnv("SMTP_PASSWORD", "rahasia");
+    vi.stubEnv("EMAIL_FROM", "login@bagistruk.example");
+    for (const port of ["25", "587", "smtp", "70000"]) {
+      vi.stubEnv("SMTP_PORT", port);
+      expect(() => getEmailConfig()).toThrow(/SMTP_PORT/);
+    }
+
+    vi.stubEnv("SMTP_PORT", "");
+    vi.stubEnv("EMAIL_FROM", "BagiStruk");
+    expect(() => getEmailConfig()).toThrow(/EMAIL_FROM/);
   });
 
   it("keeps Turnstile off until both keys are set", () => {
