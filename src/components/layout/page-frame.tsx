@@ -11,6 +11,8 @@ const BODY_WIDTH = {
   wide: "max-w-5xl",
   /** A single notice or form, which would read badly stretched across a laptop screen. */
   narrow: "max-w-xl",
+  /** Long text such as the legal pages: about 70 characters per line. */
+  reading: "max-w-2xl",
 } as const;
 
 export function PageBody({
