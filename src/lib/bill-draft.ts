@@ -30,6 +30,33 @@ export interface DraftAdjustment {
 /** Same cap as the bill API, so the scan flow never builds a bill the server would refuse. */
 export const MAX_PARTICIPANTS = 50;
 
+/** Same qty range as the bill API. */
+export const MIN_ITEM_QTY = 1;
+export const MAX_ITEM_QTY = 999;
+
+/**
+ * The editor shows a unit price, but the draft stores the line total, because that is
+ * what the receipt prints and what the split is computed from. The unit price is only
+ * a view of it, rounded when the total does not divide evenly (Rp20.000 for 3).
+ */
+export function unitPriceOf(item: Pick<DraftItem, "qty" | "lineTotal">): number {
+  return Math.round(item.lineTotal / item.qty);
+}
+
+/** Changing the qty keeps the unit price, so 2 × Rp8.000 becomes 3 × Rp8.000. */
+export function withQty(
+  item: Pick<DraftItem, "qty" | "lineTotal">,
+  qty: number
+): Pick<DraftItem, "qty" | "lineTotal"> {
+  const next = Math.min(Math.max(Math.trunc(qty), MIN_ITEM_QTY), MAX_ITEM_QTY);
+  return { qty: next, lineTotal: Math.round((item.lineTotal * next) / item.qty) };
+}
+
+/** Typing a unit price sets the line total to unit × qty. */
+export function withUnitPrice(item: Pick<DraftItem, "qty">, unitPrice: number): Pick<DraftItem, "lineTotal"> {
+  return { lineTotal: unitPrice * item.qty };
+}
+
 export interface DraftParticipant {
   id: string;
   name: string;
@@ -137,6 +164,7 @@ export type DraftAction =
   | { type: "addParticipant"; id: string; name: string }
   | { type: "removeParticipant"; id: string }
   | { type: "toggleAssignment"; itemId: string; participantId: string }
+  | { type: "setItemAssignees"; itemId: string; participantIds: string[] }
   | { type: "shareAllItemsEqually" }
   | { type: "setPayment"; patch: Partial<DraftPayment> };
 
@@ -214,6 +242,11 @@ export function draftReducer(draft: BillDraft, action: DraftAction): BillDraft {
       const next = current.includes(action.participantId)
         ? current.filter((id) => id !== action.participantId)
         : [...current, action.participantId];
+      return { ...draft, assignments: { ...draft.assignments, [action.itemId]: next } };
+    }
+    case "setItemAssignees": {
+      const wanted = new Set(action.participantIds);
+      const next = draft.participants.filter((p) => wanted.has(p.id)).map((p) => p.id);
       return { ...draft, assignments: { ...draft.assignments, [action.itemId]: next } };
     }
     case "shareAllItemsEqually": {

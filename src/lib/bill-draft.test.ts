@@ -9,6 +9,9 @@ import {
   reviewProblems,
   summarizeDraft,
   toCreateBillPayload,
+  unitPriceOf,
+  withQty,
+  withUnitPrice,
   type BillDraft,
   type DraftAction,
 } from "./bill-draft";
@@ -89,6 +92,46 @@ describe("draftReducer", () => {
     expect(draft.participants).toHaveLength(2);
     expect(Object.values(draft.assignments)).toEqual([["a", "b"], ["a", "b"]]);
     expect(summarizeDraft(draft).participantsTotalSum).toBe(52000);
+  });
+});
+
+describe("unit price helpers", () => {
+  it("shows a rounded unit price when the total does not divide evenly", () => {
+    expect(unitPriceOf({ qty: 2, lineTotal: 16000 })).toBe(8000);
+    expect(unitPriceOf({ qty: 3, lineTotal: 20000 })).toBe(6667);
+  });
+
+  it("keeps the unit price when the qty changes", () => {
+    expect(withQty({ qty: 2, lineTotal: 16000 }, 3)).toEqual({ qty: 3, lineTotal: 24000 });
+    expect(withQty({ qty: 3, lineTotal: 20000 }, 6)).toEqual({ qty: 6, lineTotal: 40000 });
+    expect(withQty({ qty: 3, lineTotal: 20000 }, 1)).toEqual({ qty: 1, lineTotal: 6667 });
+  });
+
+  it("clamps the qty to the range the server accepts", () => {
+    expect(withQty({ qty: 1, lineTotal: 5000 }, 0)).toEqual({ qty: 1, lineTotal: 5000 });
+    expect(withQty({ qty: 1, lineTotal: 5000 }, 5000).qty).toBe(999);
+  });
+
+  it("sets the line total from a typed unit price", () => {
+    expect(withUnitPrice({ qty: 3 }, 8000)).toEqual({ lineTotal: 24000 });
+    expect(withUnitPrice({ qty: 3 }, 0)).toEqual({ lineTotal: 0 });
+  });
+});
+
+describe("setItemAssignees", () => {
+  it("replaces an item's people in participant order and drops unknown ids", () => {
+    const base = draftFromParsedReceipt(gofood, { title: "", receiptImageKey: null });
+    const [ayam] = base.items;
+    const draft = apply(
+      base,
+      { type: "addParticipant", id: "a", name: "A" },
+      { type: "addParticipant", id: "b", name: "B" },
+      { type: "toggleAssignment", itemId: ayam.id, participantId: "a" },
+      { type: "setItemAssignees", itemId: ayam.id, participantIds: ["b", "ghost", "a"] }
+    );
+
+    expect(draft.assignments[ayam.id]).toEqual(["a", "b"]);
+    expect(apply(draft, { type: "setItemAssignees", itemId: ayam.id, participantIds: [] }).assignments[ayam.id]).toEqual([]);
   });
 });
 
