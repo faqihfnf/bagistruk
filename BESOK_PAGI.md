@@ -1,6 +1,6 @@
 # Besok Pagi: Panduan Lanjut BagiStruk
 
-Ringkasnya: MVP (Phase 1 sampai 4) selesai dalam 8 PR, rate limit di PR #9, lalu v2 dalam 4 PR (#10 sampai #13): landing page, login Better Auth, dashboard riwayat struk, rekening & QRIS tersimpan, grup teman, serta pengaturan & kuota. PR #14 menambahkan Cloudflare Turnstile di form link masuk, PR #15 membuat alur scan serta halaman tagihan responsif (dua kolom di desktop), dan PR #16 menambah section landing: demo bagi struk tanpa daftar, tampilan dari sisi teman, contoh pengingat WhatsApp, serta "cocok untuk siapa" dengan CTA penutup. Semua PR di-merge dengan `gh pr merge --merge --delete-branch` setelah CI hijau. `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` lulus dengan `.env` kosong. Alur lengkap sudah diuji end-to-end di browser terhadap Postgres sungguhan (PGlite), tetapi **belum pernah menyentuh Neon, R2, Sumopod, Google OAuth, dan Resend asli** karena kredensialnya belum ada. Bagian 6 adalah daftar yang perlu dicek pertama kali.
+Ringkasnya: MVP (Phase 1 sampai 4) selesai dalam 8 PR, rate limit di PR #9, lalu v2 dalam 4 PR (#10 sampai #13): landing page, login Better Auth, dashboard riwayat struk, rekening & QRIS tersimpan, grup teman, serta pengaturan & kuota. PR #14 menambahkan Cloudflare Turnstile di form link masuk, PR #15 membuat alur scan serta halaman tagihan responsif (dua kolom di desktop), PR #16 menambah section landing: demo bagi struk tanpa daftar, tampilan dari sisi teman, contoh pengingat WhatsApp, serta "cocok untuk siapa" dengan CTA penutup, dan PR #17 menambah halaman Kebijakan Privasi serta Ketentuan Layanan dan mengganti model Sumopod bawaan ke yang tersedia. Semua PR di-merge dengan `gh pr merge --merge --delete-branch` setelah CI hijau. `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` lulus dengan `.env` kosong. Alur lengkap sudah diuji end-to-end di browser terhadap Postgres sungguhan (PGlite), tetapi **belum pernah menyentuh Neon, R2, Sumopod, Google OAuth, dan Resend asli** karena kredensialnya belum ada. Bagian 6 adalah daftar yang perlu dicek pertama kali.
 
 ## 1. Variabel `.env` yang perlu diisi
 
@@ -16,7 +16,7 @@ Salin dulu: `Copy-Item .env.example .env` (PowerShell) atau `cp .env.example .en
 | `R2_BUCKET_NAME` | Ya | Nama bucket | Default di contoh: `bagistruk-receipts`. |
 | `SUMOPOD_API_KEY` | Ya | Dashboard Sumopod | |
 | `SUMOPOD_BASE_URL` | Tidak | | Default `https://ai.sumopod.com/v1`. |
-| `SUMOPOD_VISION_MODEL` | Tidak | Daftar model Sumopod | Default `gemini-2.5-flash`. Pastikan nama model ini ada di akunmu. |
+| `SUMOPOD_VISION_MODEL` | Tidak | Daftar model Sumopod | Default `gemini/gemini-3.5-flash-lite` (tercepat dan termurah yang membaca struk uji dengan benar). Nama model memakai awalan `gemini/`. Kalau foto struk asli sering salah baca, coba `gemini/gemini-3.5-flash`. |
 | `PUBLIC_APP_URL` | Tidak | | Biarkan kosong untuk lokal. Isi URL produksi (`https://...`) hanya kalau domain di belakang proxy. |
 | `BETTER_AUTH_SECRET` | Ya | Buat sendiri: `openssl rand -base64 32` | Minimal 32 karakter. Mengganti nilainya membuat semua sesi login keluar. |
 | `BETTER_AUTH_URL` | Produksi | URL publik aplikasi, mis. `https://bagistruk.example` | Kosong untuk lokal (origin diambil dari request). Di produksi isi sebagai variabel Worker; tanpa ini Better Auth mencetak peringatan "Base URL is not set" dan callback Google bisa salah alamat. |
@@ -72,11 +72,20 @@ npm run dev
 
 **Google** (opsional, bisa menyusul):
 
-1. Google Cloud Console > APIs & Services > OAuth consent screen: isi nama aplikasi dan email dukungan. Scope bawaan (`openid`, `email`, `profile`) cukup.
-2. Credentials > Create credentials > OAuth client ID > **Web application**.
-3. Authorized JavaScript origins: `http://localhost:3000` dan origin produksi.
-4. Authorized redirect URIs: `http://localhost:3000/api/auth/callback/google` dan `https://DOMAIN-PRODUKSIMU/api/auth/callback/google`.
-5. Salin Client ID dan Client secret ke `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET`. Selama aplikasi masih berstatus "Testing", hanya akun yang didaftarkan sebagai test user yang bisa masuk.
+1. Google Cloud Console > Google Auth Platform > Get started: isi nama aplikasi, email dukungan, audience **External**. Scope bawaan (`openid`, `email`, `profile`) cukup.
+2. Audience > **Publish app**. Selama masih berstatus "Testing", hanya akun yang didaftarkan sebagai test user yang bisa masuk.
+3. Clients > Create client > **Web application**.
+4. Authorized JavaScript origins: `http://localhost:3000` dan `https://bagistruk.my.id`.
+5. Authorized redirect URIs: `http://localhost:3000/api/auth/callback/google` dan `https://bagistruk.my.id/api/auth/callback/google`.
+6. Salin Client ID dan Client secret ke `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET`.
+
+**Jangan unggah logo di Branding sebelum deploy.** Begitu ada logo, Google mewajibkan verifikasi aplikasi. Tanpa logo, login tetap jalan. Setelah `bagistruk.my.id` online:
+
+1. Verifikasi domain di Google Search Console (record TXT di DNS Cloudflare).
+2. Branding: logo `docs/brand/bagistruk-logo-120.png`, home page `https://bagistruk.my.id`, privacy policy `https://bagistruk.my.id/privasi`, terms `https://bagistruk.my.id/ketentuan`, authorized domain `bagistruk.my.id`.
+3. Verification Center > ajukan verifikasi, lalu tunggu review Google (biasanya beberapa hari kerja).
+
+**Email kontak `halo@bagistruk.my.id`** dicantumkan di `/privasi`, `/ketentuan`, dan footer landing. Setelah domain aktif di Cloudflare: Email > Email Routing > aktifkan, lalu buat aturan `halo@bagistruk.my.id` diteruskan ke email pribadimu. Email Routing hanya menerima. Untuk membalas dari alamat itu, pakai fitur "Send mail as" di Gmail dengan SMTP Resend.
 
 **Resend** (wajib di produksi kalau login email dipakai):
 
@@ -179,6 +188,7 @@ Fitur v2:
 | #14 | `feat/turnstile-login` | Cloudflare Turnstile di form link masuk (plugin captcha Better Auth), pesan error captcha dalam bahasa Indonesia, penanganan koneksi putus di tombol login. |
 | #15 | `feat/responsive-flows` | Alur scan masuk ke shell dashboard, `MobileFrame` 440 px diganti layout responsif: dua kolom mulai 1024 px untuk langkah 1–3, halaman tagihan, dan halaman kelola; sheet jadi dialog di tengah mulai 768 px; tautan petunjuk di langkah 3 dibuat 44 px. |
 | #16 | `feat/landing-sections` | Section baru di landing: demo bagi struk interaktif memakai `split-calculator` dan komponen langkah 3, pratinjau halaman teman, contoh pesan pengingat WA per nada, "cocok untuk siapa", dan CTA penutup. Data contoh hanya ada di `components/landing/`. |
+| #17 | `feat/legal-pages` | Halaman `/privasi` dan `/ketentuan` (isi sesuai data yang benar-benar disimpan), tautan di footer landing dan catatan persetujuan di halaman login, logo PNG di `docs/brand/` untuk Google, serta model Sumopod bawaan menjadi `gemini/gemini-3.5-flash-lite` karena `gemini-2.5-flash` tidak ada di Sumopod. |
 
 Tidak ada PR yang perlu di-merge lokal; `gh` sudah login dan semua merge lewat GitHub.
 

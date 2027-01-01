@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginCard } from "@/components/auth/login-card";
+import { PRIVACY_PATH, TERMS_PATH } from "@/components/legal/legal-links";
 import { Notice } from "@/components/ui/notice";
 import { firstParam, safeNextPath } from "@/lib/auth-redirect";
 import { loginErrorMessage } from "@/lib/login-errors";
@@ -37,6 +38,17 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             initialError={loginErrorMessage(firstParam(params.error))}
           />
         )}
+        <p className="text-center text-xs leading-relaxed text-ink-soft">
+          Dengan masuk, kamu menyetujui{" "}
+          <Link href={TERMS_PATH} className="font-extrabold text-ink underline underline-offset-2">
+            Ketentuan Layanan
+          </Link>{" "}
+          dan{" "}
+          <Link href={PRIVACY_PATH} className="font-extrabold text-ink underline underline-offset-2">
+            Kebijakan Privasi
+          </Link>{" "}
+          BagiStruk.
+        </p>
       </div>
     </main>
   );
