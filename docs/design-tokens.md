@@ -21,7 +21,8 @@ Metafora **struk digital modern** dipadukan dengan **Soft Neobrutalism**: batas 
 | `status-paid` | `#86EFAC` | `bg-[#86EFAC]` | Badge `LUNAS`, tombol konfirmasi lunas |
 | `status-pending` | `#FDE047` | `bg-[#FDE047]` | Badge `MENUNGGU`, banner peringatan selisih total, item `low confidence` |
 | `status-unpaid` | `#FDA4AF` | `bg-[#FDA4AF]` | Badge `BELUM BAYAR`, tombol hapus / aksi destruktif |
-| `accent-info` | `#93C5FD` | `bg-[#93C5FD]` | Tag sharing `÷N`, mode aktif peserta |
+| `accent-info` | `#93C5FD` | `bg-[#93C5FD]` | Tag sharing `÷N` |
+| `active` | `#93C5FD` | `bg-active` | Menu, tab, segmen, dan langkah yang sedang aktif. Selalu dengan teks dan garis `ink`. |
 
 ## 4. Border & Hard Shadow
 * **Card Standard:** `border-2 border-neutral-900 rounded-xl shadow-[3px_3px_0px_0px_#171717]`
@@ -31,7 +32,7 @@ Metafora **struk digital modern** dipadukan dengan **Soft Neobrutalism**: batas 
   border-2 border-neutral-900 rounded-xl shadow-[3px_3px_0px_0px_#171717]
   transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none
   ```
-* **Selected Chip / Active State:** Hilangkan bayangan atau gunakan latar `#171717` dengan teks `#FFFDF5` agar kontras status aktif langsung terbaca.
+* **Active State:** Menu, tab, segmen, dan langkah aktif memakai latar `bg-active` (biru) dengan teks dan garis `ink`, plus bayangan `shadow-hard-sm` kalau elemennya berbingkai. Jangan memakai latar hitam untuk status aktif; hitam hanya untuk teks, garis, dan bayangan.
 
 ## 5. Tipografi
 * **Display / Heading:** `Space Grotesk` atau `Plus Jakarta Sans` (weight `700`–`800`, tracking `-0.02em`)

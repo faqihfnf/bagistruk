@@ -23,7 +23,7 @@ export function StepHeader({ step }: { step: HostStep }) {
               <span
                 className={cn(
                   "flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-ink font-mono",
-                  active ? "bg-ink text-canvas" : done ? "bg-paid" : "bg-surface text-ink-soft"
+                  active ? "bg-active text-ink" : done ? "bg-paid" : "bg-surface text-ink-soft"
                 )}
               >
                 {done ? <Check aria-hidden="true" className="size-3.5" strokeWidth={3} /> : index + 1}

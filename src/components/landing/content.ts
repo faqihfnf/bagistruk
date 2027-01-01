@@ -9,8 +9,8 @@ export const HOW_IT_WORKS = [
   },
   {
     step: "02",
-    title: "Pilih orang, lalu ketuk menunya",
-    body: "Ketuk nama teman, lalu ketuk menu yang dia pesan. Menu yang dimakan bareng dibagi rata otomatis.",
+    title: "Ketuk menu, centang siapa yang pesan",
+    body: "Tulis nama teman yang ikut, lalu ketuk tiap menu dan centang pemesannya. Menu yang dimakan bareng dibagi rata otomatis.",
   },
   {
     step: "03",

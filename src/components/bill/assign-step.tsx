@@ -18,6 +18,7 @@ import { errorMessage } from "@/lib/client/api";
 import { createBill } from "@/lib/client/endpoints";
 import { membersToAdd, type SavedGroup, type ScanPresets } from "@/lib/saved-presets";
 import { AssignItemList } from "./assign-item-list";
+import { AssignSheet } from "./assign-sheet";
 import { GroupPresets } from "./group-presets";
 import { ParticipantBar } from "./participant-bar";
 import { ParticipantTotals } from "./participant-totals";
@@ -35,24 +36,29 @@ interface AssignStepProps {
 
 export function AssignStep({ draft, dispatch, presets, presetsError, onBack, onPublished }: AssignStepProps) {
   const toast = useToast();
-  const [selectedId, setSelectedId] = useState<string | null>(draft.participants[0]?.id ?? null);
+  const [openItemId, setOpenItemId] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
 
-  const selected = draft.participants.find((p) => p.id === selectedId) ?? null;
   const summary = summarizeDraft(draft);
-  const selectedTotal = selected
-    ? (summary.participants.find((p) => p.participantId === selected.id)?.finalTotal ?? 0)
-    : null;
+  const openItem = draft.items.find((item) => item.id === openItemId) ?? null;
   const problems = publishProblems(draft);
   const unassignedCount = unassignedItems(draft).length;
 
-  const toggle = (itemId: string) => {
-    if (!selected) {
-      toast(draft.participants.length === 0 ? "Tambahkan nama peserta dulu." : "Pilih nama orang dulu.");
+  const openItemSheet = (itemId: string) => {
+    if (draft.participants.length === 0) {
+      toast("Tambahkan nama peserta dulu.");
       return;
     }
-    dispatch({ type: "toggleAssignment", itemId, participantId: selected.id });
+    setOpenItemId(itemId);
+  };
+
+  const addParticipant = (name: string) => {
+    if (draft.participants.length >= MAX_PARTICIPANTS) {
+      toast(`Sudah ${MAX_PARTICIPANTS} peserta, batas satu tagihan.`);
+      return;
+    }
+    dispatch({ type: "addParticipant", id: createDraftId(), name });
   };
 
   const addGroup = (group: SavedGroup) => {
@@ -66,9 +72,7 @@ export function AssignStep({ draft, dispatch, presets, presetsError, onBack, onP
       toast(room <= 0 ? `Sudah ${MAX_PARTICIPANTS} peserta, batas satu tagihan.` : `Semua anggota ${group.name} sudah ada.`);
       return;
     }
-    const ids = names.map(() => createDraftId());
-    names.forEach((name, index) => dispatch({ type: "addParticipant", id: ids[index], name }));
-    if (!selected) setSelectedId(ids[0]);
+    names.forEach((name) => dispatch({ type: "addParticipant", id: createDraftId(), name }));
     toast(`${names.length} orang dari ${group.name} ditambahkan`);
   };
 
@@ -89,20 +93,18 @@ export function AssignStep({ draft, dispatch, presets, presetsError, onBack, onP
     // Desktop: choosing who ate what on the left; shares, transfer details and publishing on the right.
     <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 lg:space-y-0">
       <div className="space-y-4">
+        <div className="space-y-1">
+          <h1 className="text-xl font-extrabold tracking-[-0.02em]">Siapa pesan apa?</h1>
+          <p className="text-sm text-ink-soft">
+            Ketuk menu, lalu centang siapa saja yang memesannya. Menu yang dipilih lebih dari satu orang dibagi
+            rata (÷2, ÷3, dan seterusnya).
+          </p>
+        </div>
+
         <ParticipantBar
           participants={draft.participants}
-          selectedId={selected?.id ?? null}
-          selectedTotal={selectedTotal}
-          onSelect={setSelectedId}
-          onAdd={(name) => {
-            const id = createDraftId();
-            dispatch({ type: "addParticipant", id, name });
-            setSelectedId(id);
-          }}
-          onRemove={(id) => {
-            dispatch({ type: "removeParticipant", id });
-            setSelectedId(draft.participants.find((p) => p.id !== id)?.id ?? null);
-          }}
+          onAdd={addParticipant}
+          onRemove={(id) => dispatch({ type: "removeParticipant", id })}
         />
 
         {presets && <GroupPresets groups={presets.groups} onPick={addGroup} />}
@@ -113,12 +115,7 @@ export function AssignStep({ draft, dispatch, presets, presetsError, onBack, onP
           </Notice>
         )}
 
-        <div className="space-y-1">
-          <h1 className="text-xl font-extrabold tracking-[-0.02em]">Siapa pesan apa?</h1>
-          <p className="text-sm text-ink-soft">
-            Menu yang dipilih lebih dari satu orang dibagi rata (÷2, ÷3, dan seterusnya).
-          </p>
-        </div>
+        <h2 className="border-t-2 border-dashed border-ink/30 pt-4 text-sm font-extrabold">Menu</h2>
 
         {draft.participants.length === 0 ? (
           <Notice tone="info" title="Belum ada peserta">
@@ -134,8 +131,17 @@ export function AssignStep({ draft, dispatch, presets, presetsError, onBack, onP
           items={draft.items}
           participants={draft.participants}
           assignments={draft.assignments}
-          selectedId={selected?.id ?? null}
-          onToggle={toggle}
+          onOpen={openItemSheet}
+        />
+
+        <AssignSheet
+          item={openItem}
+          participants={draft.participants}
+          selectedIds={openItem ? (draft.assignments[openItem.id] ?? []) : []}
+          onChange={(participantIds) => {
+            if (openItem) dispatch({ type: "setItemAssignees", itemId: openItem.id, participantIds });
+          }}
+          onClose={() => setOpenItemId(null)}
         />
 
         {unassignedCount > 0 && draft.participants.length > 0 && (

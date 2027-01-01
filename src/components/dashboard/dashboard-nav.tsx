@@ -20,7 +20,7 @@ export function DashboardTopNav({ className }: { className?: string }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex min-h-11 items-center gap-1.5 rounded-lg border-2 px-3 text-xs font-extrabold",
-              active ? "border-ink bg-ink text-canvas" : "border-transparent text-ink hover:border-ink hover:bg-muted"
+              active ? "border-ink bg-active text-ink shadow-hard-sm" : "border-transparent text-ink hover:border-ink hover:bg-muted"
             )}
           >
             <Icon aria-hidden="true" className="size-4" />
@@ -58,8 +58,8 @@ export function DashboardBottomNav({ className }: { className?: string }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-extrabold",
-              active ? "bg-ink text-canvas" : "text-ink-soft"
+              "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg border-2 text-[11px] font-extrabold",
+              active ? "border-ink bg-active text-ink" : "border-transparent text-ink-soft"
             )}
           >
             <Icon aria-hidden="true" className="size-4" />

@@ -200,7 +200,7 @@ function TryIt() {
       id="coba"
       tone="canvas"
       title="Coba bagi struk ini, tanpa daftar"
-      intro="Ini langkah yang sama dengan di aplikasi. Pilih nama, lalu ketuk menu yang dia pesan. Ongkir dan voucher langsung terbagi sesuai porsi."
+      intro="Ini langkah yang sama dengan di aplikasi. Ketuk menu, lalu centang siapa yang memesannya. Ongkir dan voucher langsung terbagi sesuai porsi."
     >
       <SplitDemo startHref={SCAN_PATH} />
     </Section>

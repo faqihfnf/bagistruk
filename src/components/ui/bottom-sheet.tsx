@@ -2,11 +2,14 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Button } from "./button";
+import { cn } from "./cn";
 
 interface BottomSheetProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** "narrow" suits a short list such as a checklist; "wide" suits images and tables. */
+  width?: "wide" | "narrow";
   children: ReactNode;
 }
 
@@ -15,7 +18,7 @@ interface BottomSheetProps {
  * A sheet from the bottom on phones; from tablet width up, a centered dialog.
  * Content mounts only while open, so a closed sheet never downloads the images inside it.
  */
-export function BottomSheet({ open, onClose, title, children }: BottomSheetProps) {
+export function BottomSheet({ open, onClose, title, width = "wide", children }: BottomSheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -34,7 +37,10 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[92dvh] w-full max-w-[440px] overflow-hidden rounded-t-2xl border-2 border-b-0 border-ink bg-canvas p-0 text-ink backdrop:bg-ink/50 md:inset-0 md:my-auto md:h-fit md:max-h-[85dvh] md:max-w-2xl md:rounded-2xl md:border-b-2 md:shadow-hard"
+      className={cn(
+        "fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[92dvh] w-full max-w-[440px] overflow-hidden rounded-t-2xl border-2 border-b-0 border-ink bg-canvas p-0 text-ink backdrop:bg-ink/50 md:inset-0 md:my-auto md:h-fit md:max-h-[85dvh] md:rounded-2xl md:border-b-2 md:shadow-hard",
+        width === "wide" ? "md:max-w-2xl" : "md:max-w-md"
+      )}
     >
       <div className="flex max-h-[92dvh] flex-col md:max-h-[85dvh]">
         <div className="flex items-center justify-between gap-3 border-b-2 border-ink px-4 py-3">
