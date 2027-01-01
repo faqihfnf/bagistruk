@@ -13,7 +13,7 @@ Spesifikasi produk ada di [PRD.md](PRD.md), aturan kerja di [AGENTS.md](AGENTS.m
 | Framework | Next.js 16 (App Router, TypeScript, Tailwind CSS v4) |
 | Runtime | Cloudflare Workers via `@opennextjs/cloudflare` |
 | Database | Neon PostgreSQL + Drizzle ORM (`@neondatabase/serverless` HTTP driver) |
-| Login | Better Auth + adapter Drizzle: Google OAuth dan magic link (email lewat API Resend), Cloudflare Turnstile di form email |
+| Login | Better Auth + adapter Drizzle: Google OAuth dan magic link (email lewat SMTP Sumopod), Cloudflare Turnstile di form email |
 | Penyimpanan gambar | Cloudflare R2, bucket privat, presigned URL (`aws4fetch`) |
 | Baca struk | Sumopod Vision (endpoint OpenAI-compatible) + validasi Zod |
 | QRIS | `jsqr` (baca), `qrcode` (render), parser EMVCo + CRC16 sendiri |
@@ -31,7 +31,7 @@ npm run db:migrate        # terapkan migrasi di drizzle/ ke Neon
 npm run dev               # http://localhost:3000
 ```
 
-Tanpa Resend, `npm run dev` mencetak link masuk di terminal. `npm run build`, `npm run typecheck`, dan `npm test` tetap berjalan walau `.env` kosong. Variabel lingkungan dibaca secara lazy saat request; endpoint yang butuh kredensial membalas `503 ENV_MISSING` beserta nama variabel yang kurang, dan halaman menampilkan pesan yang sama.
+Tanpa SMTP, `npm run dev` mencetak link masuk di terminal. `npm run build`, `npm run typecheck`, dan `npm test` tetap berjalan walau `.env` kosong. Variabel lingkungan dibaca secara lazy saat request; endpoint yang butuh kredensial membalas `503 ENV_MISSING` beserta nama variabel yang kurang, dan halaman menampilkan pesan yang sama.
 
 | Script | Fungsi |
 | :--- | :--- |
@@ -88,7 +88,7 @@ npx wrangler secret put R2_SECRET_ACCESS_KEY
 npx wrangler secret put SUMOPOD_API_KEY
 npx wrangler secret put BETTER_AUTH_SECRET
 npx wrangler secret put GOOGLE_CLIENT_SECRET   # kalau login Google dipakai
-npx wrangler secret put RESEND_API_KEY         # kalau login email dipakai
+npx wrangler secret put SMTP_PASSWORD          # kalau login email dipakai
 npx wrangler secret put TURNSTILE_SECRET_KEY   # captcha form link masuk
 npm run deploy
 ```

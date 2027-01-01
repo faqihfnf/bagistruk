@@ -1,6 +1,6 @@
 # Besok Pagi: Panduan Lanjut BagiStruk
 
-Ringkasnya: MVP (Phase 1 sampai 4) selesai dalam 8 PR, rate limit di PR #9, lalu v2 dalam 4 PR (#10 sampai #13): landing page, login Better Auth, dashboard riwayat struk, rekening & QRIS tersimpan, grup teman, serta pengaturan & kuota. PR #14 menambahkan Cloudflare Turnstile di form link masuk, PR #15 membuat alur scan serta halaman tagihan responsif (dua kolom di desktop), PR #16 menambah section landing: demo bagi struk tanpa daftar, tampilan dari sisi teman, contoh pengingat WhatsApp, serta "cocok untuk siapa" dengan CTA penutup, dan PR #17 menambah halaman Kebijakan Privasi serta Ketentuan Layanan dan mengganti model Sumopod bawaan ke yang tersedia. Semua PR di-merge dengan `gh pr merge --merge --delete-branch` setelah CI hijau. `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` lulus dengan `.env` kosong. Alur lengkap sudah diuji end-to-end di browser terhadap Postgres sungguhan (PGlite), tetapi **belum pernah menyentuh Neon, R2, Sumopod, Google OAuth, dan Resend asli** karena kredensialnya belum ada. Bagian 6 adalah daftar yang perlu dicek pertama kali.
+Ringkasnya: MVP (Phase 1 sampai 4) selesai dalam 8 PR, rate limit di PR #9, lalu v2 dalam 4 PR (#10 sampai #13): landing page, login Better Auth, dashboard riwayat struk, rekening & QRIS tersimpan, grup teman, serta pengaturan & kuota. PR #14 menambahkan Cloudflare Turnstile di form link masuk, PR #15 membuat alur scan serta halaman tagihan responsif (dua kolom di desktop), PR #16 menambah section landing: demo bagi struk tanpa daftar, tampilan dari sisi teman, contoh pengingat WhatsApp, serta "cocok untuk siapa" dengan CTA penutup, PR #17 menambah halaman Kebijakan Privasi serta Ketentuan Layanan dan mengganti model Sumopod bawaan ke yang tersedia, PR #18 menengahkan ikon tab, dan PR #19 mengganti Resend dengan SMTP Sumopod untuk email link masuk. Semua PR di-merge dengan `gh pr merge --merge --delete-branch` setelah CI hijau. `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` lulus dengan `.env` kosong. Alur lengkap sudah diuji end-to-end di browser terhadap Postgres sungguhan (PGlite), Sejak 1 Januari 2027 `.env` lokal mulai diisi: migrasi sudah diterapkan ke Neon, upload/baca/hapus R2 dan CORS-nya lolos uji, dan Sumopod membaca dua struk uji dengan benar. Login Google, SMTP Sumopod, dan Turnstile belum diuji dengan kredensial asli. Bagian 6 adalah daftar yang perlu dicek pertama kali.
 
 ## 1. Variabel `.env` yang perlu diisi
 
@@ -22,14 +22,17 @@ Salin dulu: `Copy-Item .env.example .env` (PowerShell) atau `cp .env.example .en
 | `BETTER_AUTH_URL` | Produksi | URL publik aplikasi, mis. `https://bagistruk.example` | Kosong untuk lokal (origin diambil dari request). Di produksi isi sebagai variabel Worker; tanpa ini Better Auth mencetak peringatan "Base URL is not set" dan callback Google bisa salah alamat. |
 | `GOOGLE_CLIENT_ID` | Tidak | Google Cloud Console, lihat bagian 4 | Isi berpasangan dengan secret. Keduanya kosong = tombol Google disembunyikan. |
 | `GOOGLE_CLIENT_SECRET` | Tidak | Client OAuth yang sama | |
-| `RESEND_API_KEY` | Produksi | resend.com > API Keys | Untuk email link masuk. Kosong saat `npm run dev` = link dicetak di terminal; di `next start` atau produksi login email dimatikan dengan pesan yang jelas. |
-| `EMAIL_FROM` | Produksi | Alamat di domain yang sudah diverifikasi di Resend | Format `BagiStruk <login@domainmu.com>`. Isi berpasangan dengan `RESEND_API_KEY`. |
+| `SMTP_HOST` | Produksi | Dashboard Sumopod > SMTP | Untuk email link masuk. Keempat variabel SMTP + `EMAIL_FROM` kosong saat `npm run dev` = link dicetak di terminal; di `next start` atau produksi login email dimatikan dengan pesan yang jelas. |
+| `SMTP_PORT` | Tidak | Dashboard Sumopod > SMTP | Bawaan `465` (TLS langsung), dan hanya port TLS langsung yang didukung. `587` (STARTTLS) ditolak dengan pesan jelas karena `node:tls` di Workers tidak bisa meng-upgrade koneksi yang sudah terbuka (lolos di lokal, gagal setelah deploy). Port 25 diblokir Workers. |
+| `SMTP_USERNAME` | Produksi | Dashboard Sumopod > SMTP | |
+| `SMTP_PASSWORD` | Produksi | Dashboard Sumopod > SMTP | Rahasia: di produksi lewat `wrangler secret put`. |
+| `EMAIL_FROM` | Produksi | Alamat di domain pengirim yang sudah diverifikasi di Sumopod | Format `BagiStruk <login@bagistruk.my.id>`. |
 | `TURNSTILE_SITE_KEY` | Disarankan di produksi | Cloudflare dashboard > Turnstile, lihat bagian 4 | Kunci publik, dikirim ke browser lewat halaman login. Keduanya kosong = form email tanpa captcha. |
 | `TURNSTILE_SECRET_KEY` | Disarankan di produksi | Widget Turnstile yang sama | Isi berpasangan dengan site key. Kalau hanya satu yang terisi, login tidak bisa dipakai dan halaman menyebut variabel yang kurang. |
 
-Variabel yang kosong tidak membuat build gagal. Fitur terkait menampilkan pesan, misalnya "Database Neon belum dikonfigurasi di server. Isi DATABASE_URL di file .env lalu jalankan ulang server." Kalau hanya satu dari pasangan Google atau Resend yang diisi, halaman login menyebut variabel mana yang kurang.
+Variabel yang kosong tidak membuat build gagal. Fitur terkait menampilkan pesan, misalnya "Database Neon belum dikonfigurasi di server. Isi DATABASE_URL di file .env lalu jalankan ulang server." Kalau hanya sebagian variabel Google atau SMTP yang diisi, halaman login menyebut variabel mana yang kurang.
 
-Login butuh minimal satu cara masuk: Google, atau email lewat Resend (atau terminal saat `npm run dev`).
+Login butuh minimal satu cara masuk: Google, atau email lewat SMTP Sumopod (atau terminal saat `npm run dev`).
 
 Untuk lokal, Turnstile boleh kosong, atau isi kunci uji Cloudflare yang selalu lolos: `TURNSTILE_SITE_KEY="1x00000000000000000000AA"` dan `TURNSTILE_SECRET_KEY="1x0000000000000000000000000000000AA"`. Widget lalu menampilkan tulisan merah "Hanya untuk pengujian"; itu normal untuk kunci uji.
 
@@ -47,7 +50,7 @@ npm run dev
 - Alternatif cepat tanpa riwayat migrasi: `npm run db:push`. Pilih salah satu untuk satu database, jangan dicampur.
 - Cek isi tabel: `npm run db:studio`.
 - Jalankan Worker lokal di `workerd` (lebih mirip produksi): buat `.dev.vars` berisi variabel yang sama, lalu `npm run preview`.
-- Tanpa Resend, link masuk muncul di terminal `npm run dev` sebagai baris `[auth] Link masuk untuk ...`. Buka link itu di browser yang sama.
+- Tanpa SMTP, link masuk muncul di terminal `npm run dev` sebagai baris `[auth] Link masuk untuk ...`. Buka link itu di browser yang sama.
 - Tes dari HP lewat Wi-Fi (`http://192.168.x.x:3000`) jalan dengan `npm run dev`. Dengan `npm run start` lewat http biasa, cookie login ditandai `Secure` sehingga HP tidak menyimpannya dan login terlihat gagal; pakai https (mis. tunnel) untuk tes seperti itu.
 
 ## 3. Setup Cloudflare R2 (sekali saja)
@@ -68,7 +71,7 @@ npm run dev
 
 3. **Object lifecycle rule**: hapus objek **30 hari** setelah dibuat (wajib menurut PRD). Tagihan juga kedaluwarsa setelah 30 hari, jadi link yang masih aktif tidak pernah menunjuk gambar yang sudah terhapus. Teks di layar upload ("dihapus otomatis setelah 30 hari") baru benar setelah aturan ini dipasang.
 
-## 4. Setup Google OAuth, Resend, dan Turnstile (sekali saja)
+## 4. Setup Google OAuth, SMTP Sumopod, dan Turnstile (sekali saja)
 
 **Google** (opsional, bisa menyusul):
 
@@ -85,15 +88,17 @@ npm run dev
 2. Branding: logo `docs/brand/bagistruk-logo-120.png`, home page `https://bagistruk.my.id`, privacy policy `https://bagistruk.my.id/privasi`, terms `https://bagistruk.my.id/ketentuan`, authorized domain `bagistruk.my.id`.
 3. Verification Center > ajukan verifikasi, lalu tunggu review Google (biasanya beberapa hari kerja).
 
-**Email kontak `halo@bagistruk.my.id`** dicantumkan di `/privasi`, `/ketentuan`, dan footer landing. Setelah domain aktif di Cloudflare: Email > Email Routing > aktifkan, lalu buat aturan `halo@bagistruk.my.id` diteruskan ke email pribadimu. Email Routing hanya menerima. Untuk membalas dari alamat itu, pakai fitur "Send mail as" di Gmail dengan SMTP Resend.
+**Email kontak `halo@bagistruk.my.id`** dicantumkan di `/privasi`, `/ketentuan`, dan footer landing. Setelah domain aktif di Cloudflare: Email > Email Routing > aktifkan, lalu buat aturan `halo@bagistruk.my.id` diteruskan ke email pribadimu. Email Routing hanya menerima. Untuk membalas dari alamat itu, pakai fitur "Send mail as" di Gmail dengan akun SMTP Sumopod.
 
-**Resend** (wajib di produksi kalau login email dipakai):
+**SMTP Sumopod** (wajib di produksi kalau login email dipakai):
 
-1. Tambahkan dan verifikasi domain pengirim di Resend (record DNS SPF/DKIM).
-2. Buat API key dengan izin "Sending access".
-3. Isi `RESEND_API_KEY`, dan `EMAIL_FROM` dengan alamat di domain itu. Link masuk berlaku 10 menit dan hanya bisa dipakai sekali.
+1. Dashboard Sumopod > SMTP: tambahkan domain pengirim `bagistruk.my.id` dan pasang record DNS (SPF/DKIM) yang diminta di Cloudflare DNS, dengan mode **DNS only**. Tambahkan juga DMARC: TXT `_dmarc` berisi `v=DMARC1; p=none;`.
+2. Salin host, port, username, dan password SMTP ke `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, lalu isi `EMAIL_FROM` dengan alamat di domain itu.
+3. Setiap link masuk memakai satu kredit email. Akun baru mendapat 100 kredit gratis; setelah itu top up saldo. Link masuk berlaku 10 menit dan hanya bisa dipakai sekali.
 
-**Turnstile** (disarankan di produksi, melindungi kuota Resend dan mencegah form dipakai untuk membanjiri email orang lain):
+Pengirim SMTP ada di `src/server/email/` dan memakai `node:tls`, yang jalan di `next dev` maupun Cloudflare Workers (`nodejs_compat`). Kalau pengiriman gagal, pesan di form login menyebut tahapnya (login SMTP, alamat pengirim, alamat tujuan, atau koneksi), dan balasan lengkap server tercatat di log.
+
+**Turnstile** (disarankan di produksi, melindungi kredit SMTP dan mencegah form dipakai untuk membanjiri email orang lain):
 
 1. Cloudflare dashboard > Turnstile > Add widget. Mode **Managed**.
 2. Hostnames: domain produksi (dan domain `*.workers.dev` kalau dipakai). Untuk lokal lebih mudah memakai kunci uji di bagian 1.
@@ -114,14 +119,14 @@ npx wrangler secret put R2_SECRET_ACCESS_KEY
 npx wrangler secret put SUMOPOD_API_KEY
 npx wrangler secret put BETTER_AUTH_SECRET
 npx wrangler secret put GOOGLE_CLIENT_SECRET
-npx wrangler secret put RESEND_API_KEY
+npx wrangler secret put SMTP_PASSWORD
 npx wrangler secret put TURNSTILE_SECRET_KEY
 npm run deploy
 ```
 
-Lalu isi variabel biasa di dashboard Worker: `R2_BUCKET_NAME`, `BETTER_AUTH_URL` (URL produksi), `GOOGLE_CLIENT_ID`, `EMAIL_FROM`, dan `TURNSTILE_SITE_KEY`. Tambahkan domain Worker ke `AllowedOrigins` CORS R2 dan ke redirect URI Google. Nilai di Worker selalu menang atas nilai `.env` yang terbundel.
+Lalu isi variabel biasa di dashboard Worker: `R2_BUCKET_NAME`, `BETTER_AUTH_URL` (URL produksi), `GOOGLE_CLIENT_ID`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `EMAIL_FROM`, dan `TURNSTILE_SITE_KEY`. Tambahkan domain Worker ke `AllowedOrigins` CORS R2 dan ke redirect URI Google. Nilai di Worker selalu menang atas nilai `.env` yang terbundel.
 
-**Ukuran Worker**: build terakhir 11.385 KiB, gzip 2.691 KiB. Batas paket Workers Free adalah 3 MiB setelah gzip (paket berbayar 10 MiB). Sisa ruang sekitar 380 KiB; kalau deploy ditolak karena ukuran, pindah ke paket berbayar atau kurangi dependensi.
+**Ukuran Worker**: build terakhir 11.474 KiB, gzip 2.709 KiB. Batas paket Workers Free adalah 3 MiB setelah gzip (paket berbayar 10 MiB). Sisa ruang sekitar 360 KiB; kalau deploy ditolak karena ukuran, pindah ke paket berbayar atau kurangi dependensi.
 
 Rate limit ikut terpasang otomatis saat deploy dari bagian `ratelimits` di `wrangler.jsonc`, tanpa langkah di dashboard. Kalau akun Cloudflare-mu sudah memakai `namespace_id` `1001` atau `1002` untuk Worker lain, ganti angkanya. Worker yang memakai `namespace_id` yang sama berbagi hitungan.
 
@@ -189,6 +194,8 @@ Fitur v2:
 | #15 | `feat/responsive-flows` | Alur scan masuk ke shell dashboard, `MobileFrame` 440 px diganti layout responsif: dua kolom mulai 1024 px untuk langkah 1–3, halaman tagihan, dan halaman kelola; sheet jadi dialog di tengah mulai 768 px; tautan petunjuk di langkah 3 dibuat 44 px. |
 | #16 | `feat/landing-sections` | Section baru di landing: demo bagi struk interaktif memakai `split-calculator` dan komponen langkah 3, pratinjau halaman teman, contoh pesan pengingat WA per nada, "cocok untuk siapa", dan CTA penutup. Data contoh hanya ada di `components/landing/`. |
 | #17 | `feat/legal-pages` | Halaman `/privasi` dan `/ketentuan` (isi sesuai data yang benar-benar disimpan), tautan di footer landing dan catatan persetujuan di halaman login, logo PNG di `docs/brand/` untuk Google, serta model Sumopod bawaan menjadi `gemini/gemini-3.5-flash-lite` karena `gemini-2.5-flash` tidak ada di Sumopod. |
+| #18 | `fix/favicon-centered` | Ikon tab ditengahkan: `viewBox` mulai di `-3 -3` karena kotak dan bayangannya hanya menempati 0–58 dari kanvas 64. |
+| #19 | `feat/smtp-email` | Email link masuk lewat SMTP Sumopod, menggantikan Resend. Klien SMTP kecil di `src/server/email/` memakai `node:tls` dengan TLS langsung di port 465, dicek jalan di `next dev` dan `workerd`. STARTTLS (587) sengaja tidak didukung karena gagal di `workerd`. Variabel baru `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`; `RESEND_API_KEY` dihapus. |
 
 Tidak ada PR yang perlu di-merge lokal; `gh` sudah login dan semua merge lewat GitHub.
 

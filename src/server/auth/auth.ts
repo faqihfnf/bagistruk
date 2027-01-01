@@ -11,7 +11,7 @@ type GoogleConfig = ReturnType<typeof getGoogleConfig>;
 type TurnstileConfig = ReturnType<typeof getTurnstileConfig>;
 
 /**
- * Only the request that sends an email needs a captcha: it costs Resend quota and can flood
+ * Only the request that sends an email needs a captcha: it costs SMTP credit and can flood
  * someone else's inbox. Google sign-in is left alone; Google runs its own checks.
  */
 const CAPTCHA_ENDPOINTS = ["/sign-in/magic-link"];

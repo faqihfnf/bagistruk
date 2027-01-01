@@ -72,8 +72,8 @@ export function LoginCard({ next, methods, initialError }: LoginCardProps) {
 
       {noMethod && (
         <Notice tone="error" title="Belum ada cara masuk yang aktif">
-          Isi GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET, atau RESEND_API_KEY dan EMAIL_FROM, di file .env lalu
-          jalankan ulang server.
+          Isi GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET, atau SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD, dan
+          EMAIL_FROM, di file .env lalu jalankan ulang server.
         </Notice>
       )}
 
