@@ -47,7 +47,7 @@ Tanpa SMTP, `npm run dev` mencetak link masuk di terminal. `npm run build`, `npm
 1. **Landing** (`/`) dan **login** (`/login`): Google atau link email. Halaman `/dashboard/*` meminta login, sedangkan `/b/[slug]` tetap terbuka untuk siapa saja.
 2. **Scan** (`/dashboard/new`): foto dikompres di browser dengan membatasi lebar saja (maks. 1200 px, WebP 0.8), lalu upload ke R2 dan parsing Sumopod berjalan paralel. Kuota 20 scan AI per akun per bulan (WIB); scan yang gagal tidak dihitung, dan isi manual selalu tersedia.
 3. **Koreksi**: baris `low confidence` disorot, selisih total dihitung ulang secara deterministik.
-4. **Bagi**: ketuk orang, lalu ketuk menu; menu bersama mendapat badge `÷N`. Grup tersimpan menambahkan peserta dengan satu ketukan, dan rekening utama mengisi tujuan transfer otomatis.
+4. **Bagi**: ketuk menu, lalu centang siapa saja yang memesannya; menu bersama mendapat badge `÷N`. Grup tersimpan menambahkan peserta dengan satu ketukan, dan rekening utama mengisi tujuan transfer otomatis.
 5. **Link tagihan** (`/b/[slug]`): rincian per orang, salin rekening/nominal, QRIS dengan nominal terisi (toggle ke QRIS asli), tombol "Saya Sudah Bayar" dengan bukti opsional, Open Graph untuk preview WhatsApp.
 6. **Kelola** (`/b/[slug]/manage`): lewat token rahasia atau akun pemilik; konfirmasi lunas, pratinjau bukti, pengingat WA tiga nada, ringkasan grup.
 7. **Dashboard**: riwayat struk dengan statistik dan filter (`/dashboard`), rekening & QRIS (`/dashboard/payments`), grup teman (`/dashboard/groups`), pengaturan, kuota, dan keluar (`/dashboard/settings`).
