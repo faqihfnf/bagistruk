@@ -4,6 +4,7 @@ import { ArrowRight, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useReducer, useState } from "react";
 import { AssignItemList } from "@/components/bill/assign-item-list";
+import { AssignSheet } from "@/components/bill/assign-sheet";
 import { ParticipantTotals } from "@/components/bill/participant-totals";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,54 +19,34 @@ import { demoDraft } from "./demo-bill";
  */
 export function SplitDemo({ startHref }: { startHref: string }) {
   const [draft, dispatch] = useReducer(draftReducer, undefined, demoDraft);
-  const [selectedId, setSelectedId] = useState(draft.participants[0].id);
+  const [openItemId, setOpenItemId] = useState<string | null>(null);
   const summary = summarizeDraft(draft);
-  const selected = draft.participants.find((p) => p.id === selectedId);
+  const openItem = draft.items.find((item) => item.id === openItemId) ?? null;
   const balanced = summary.unassignedItemIds.length === 0 && summary.participantsTotalSum === summary.computedGrandTotal;
-
-  const reset = () => {
-    dispatch({ type: "replace", draft: demoDraft() });
-    setSelectedId(draft.participants[0].id);
-  };
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
       <Card as="div" className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-extrabold">1. Pilih orang</p>
-          <Button size="sm" variant="muted" onClick={reset}>
+          <p className="text-sm font-extrabold">Ketuk menu, lalu centang siapa yang memesannya</p>
+          <Button size="sm" variant="muted" onClick={() => dispatch({ type: "replace", draft: demoDraft() })}>
             <RotateCcw aria-hidden="true" className="size-4" /> Ulangi contoh
           </Button>
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Peserta contoh">
-          {draft.participants.map((person) => {
-            const active = person.id === selectedId;
-            return (
-              <button
-                key={person.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSelectedId(person.id)}
-                className={cn(
-                  "min-h-11 rounded-lg border-2 border-ink px-3 text-sm font-extrabold",
-                  active ? "bg-ink text-canvas" : "text-ink shadow-hard-sm"
-                )}
-                style={active ? undefined : { backgroundColor: person.avatarColor }}
-              >
-                {person.name}
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-sm font-extrabold">
-          2. Ketuk menu yang dipesan <span className="text-ink-soft">{selected?.name}</span>
-        </p>
         <AssignItemList
           items={draft.items}
           participants={draft.participants}
           assignments={draft.assignments}
-          selectedId={selectedId}
-          onToggle={(itemId) => dispatch({ type: "toggleAssignment", itemId, participantId: selectedId })}
+          onOpen={setOpenItemId}
+        />
+        <AssignSheet
+          item={openItem}
+          participants={draft.participants}
+          selectedIds={openItem ? (draft.assignments[openItem.id] ?? []) : []}
+          onChange={(participantIds) => {
+            if (openItem) dispatch({ type: "setItemAssignees", itemId: openItem.id, participantIds });
+          }}
+          onClose={() => setOpenItemId(null)}
         />
         <dl className="space-y-1 border-t-2 border-dashed border-ink/30 pt-2 text-xs">
           {draft.adjustments.map((adjustment) => (
@@ -94,7 +75,7 @@ export function SplitDemo({ startHref }: { startHref: string }) {
               selisih Rp1.
             </>
           ) : (
-            <>Masih ada menu yang belum dipilih siapa pun. Ketuk menunya supaya ikut terbagi.</>
+            <>Masih ada menu yang belum dipilih siapa pun. Ketuk menunya, lalu centang pemesannya.</>
           )}
         </p>
         <Link href={startHref} className={buttonClasses({ variant: "primary", block: true })}>
