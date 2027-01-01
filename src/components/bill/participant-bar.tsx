@@ -2,73 +2,53 @@
 
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/components/ui/cn";
 import { inputClasses } from "@/components/ui/field";
-import { Money } from "@/components/ui/money";
 import type { DraftParticipant } from "@/lib/bill-draft";
 
 interface ParticipantBarProps {
   participants: DraftParticipant[];
-  selectedId: string | null;
-  selectedTotal: number | null;
-  onSelect: (id: string) => void;
   onAdd: (name: string) => void;
   onRemove: (id: string) => void;
 }
 
-export function ParticipantBar({
-  participants,
-  selectedId,
-  selectedTotal,
-  onSelect,
-  onAdd,
-  onRemove,
-}: ParticipantBarProps) {
+/** Who joins the bill. Choosing what each person ate happens per menu, in the assign sheet. */
+export function ParticipantBar({ participants, onAdd, onRemove }: ParticipantBarProps) {
   const [name, setName] = useState("");
   const inputId = useId();
-  const selected = participants.find((p) => p.id === selectedId) ?? null;
+  const headingId = useId();
 
   return (
-    <>
-      {/* Sticks under the 64px dashboard header; bleeds to the page edge until the desktop column layout. */}
-      <div className="sticky top-16 z-10 -mx-4 space-y-2 border-b-2 border-dashed border-ink/30 bg-canvas px-4 pb-2.5 pt-3 md:-mx-6 md:px-6 lg:mx-0 lg:px-0">
-        <p className="text-sm font-extrabold">Pilih orang, lalu ketuk menu yang dia pesan</p>
-
+    <section aria-labelledby={headingId} className="space-y-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id={headingId} className="text-sm font-extrabold">
+          Yang ikut makan
+        </h2>
         {participants.length > 0 && (
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Peserta">
-            {participants.map((p) => {
-              const active = p.id === selectedId;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSelect(p.id)}
-                  className={cn(
-                    "min-h-11 rounded-lg border-2 border-ink px-3 text-sm font-extrabold",
-                    active ? "bg-ink text-canvas" : "text-ink shadow-hard-sm"
-                  )}
-                  style={active ? undefined : { backgroundColor: p.avatarColor }}
-                >
-                  {p.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {selected && (
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <p>
-              Bagian <span className="font-extrabold">{selected.name}</span> sejauh ini:{" "}
-              <Money value={selectedTotal ?? 0} className="font-extrabold" />
-            </p>
-            <Button size="sm" variant="danger" onClick={() => onRemove(selected.id)}>
-              Hapus {selected.name}
-            </Button>
-          </div>
+          <span className="font-mono text-xs font-bold text-ink-soft tabular-nums">{participants.length} orang</span>
         )}
       </div>
+
+      {participants.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {participants.map((p) => (
+            <li
+              key={p.id}
+              className="flex items-stretch overflow-hidden rounded-lg border-2 border-ink text-ink"
+              style={{ backgroundColor: p.avatarColor }}
+            >
+              <span className="flex items-center pl-3 pr-1 text-sm font-extrabold">{p.name}</span>
+              <button
+                type="button"
+                aria-label={`Hapus ${p.name}`}
+                onClick={() => onRemove(p.id)}
+                className="flex min-h-11 w-11 items-center justify-center text-lg font-extrabold leading-none hover:bg-ink/10"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <form
         className="flex items-end gap-2"
@@ -97,6 +77,6 @@ export function ParticipantBar({
           + Orang
         </Button>
       </form>
-    </>
+    </section>
   );
 }
