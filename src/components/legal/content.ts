@@ -85,9 +85,8 @@ export const PRIVACY_POLICY: LegalDocument = {
           list: [
             "Cloudflare: menjalankan aplikasi, menyimpan foto dan gambar (R2), dan pemeriksaan keamanan login (Turnstile).",
             "Neon: database tempat akun dan tagihan disimpan, di server wilayah Singapura.",
-            "Sumopod, yang meneruskan ke model Gemini dari Google: membaca isi foto struk. Kami memakai model yang ditandai Sumopod sebagai zero data retention, yaitu tidak disimpan oleh penyedia model.",
+            "Sumopod: membaca isi foto struk lewat model Gemini dari Google, dan mengirim email link masuk. Untuk membaca struk kami memakai model yang ditandai Sumopod sebagai zero data retention, yaitu tidak disimpan oleh penyedia model.",
             "Google: login dengan akun Google.",
-            "Resend: mengirim email link masuk.",
           ],
         },
         "Sebagian penyedia ini menyimpan atau memproses data di luar Indonesia.",
