@@ -39,7 +39,7 @@ export class MissingEnvError extends Error {
 }
 
 export const DEFAULT_SUMOPOD_BASE_URL = "https://ai.sumopod.com/v1";
-export const DEFAULT_SUMOPOD_VISION_MODEL = "gemini-2.5-flash";
+export const DEFAULT_SUMOPOD_VISION_MODEL = "gemini/gemini-3.5-flash-lite";
 
 function readEnv(key: EnvKey): string | undefined {
   const value = process.env[key];
