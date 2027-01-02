@@ -4,6 +4,8 @@ export interface LoginMethods {
   google: boolean;
   /** "terminal": `next dev` without SMTP keys prints the link instead of sending it. */
   email: "smtp" | "terminal" | "off";
+  /** Address the sign-in email comes from (EMAIL_FROM), so the login page can say what to search for. */
+  emailSender: string | null;
   /** Public Turnstile site key when the magic-link form must carry a captcha token. */
   turnstileSiteKey: string | null;
   /** Half-finished setup worth showing on the login page, e.g. only one Google key set. */
@@ -29,6 +31,7 @@ export function getLoginMethods(): LoginMethods {
   return {
     google: google !== null,
     email: email ? "smtp" : process.env.NODE_ENV === "development" ? "terminal" : "off",
+    emailSender: email?.from.address ?? null,
     turnstileSiteKey: turnstile?.siteKey ?? null,
     problems,
   };
