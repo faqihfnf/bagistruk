@@ -4,9 +4,9 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
-import { Spinner } from "@/components/ui/spinner";
 import type { useReceiptScan } from "@/hooks/use-receipt-scan";
 import { formatDate } from "@/lib/format-date";
+import { ReceiptScan } from "./receipt-scan";
 
 type Scan = ReturnType<typeof useReceiptScan>;
 
@@ -29,22 +29,14 @@ function ScanProgress({ scan }: { scan: Scan }) {
   const compressing = scan.phase === "compressing";
   return (
     <div className="space-y-4 rounded-xl border-2 border-ink bg-surface p-4 shadow-hard" aria-live="polite">
-      {scan.preview && (
-        <img
-          src={scan.preview.url}
-          width={scan.preview.width}
-          height={scan.preview.height}
-          alt="Pratinjau struk yang sedang dibaca"
-          className="h-40 w-full rounded-lg border-2 border-ink object-cover object-top"
-        />
-      )}
+      <ReceiptScan preview={scan.preview} />
       <ol className="space-y-2 text-sm font-semibold">
         <li className="flex items-center gap-2">
-          {compressing ? <Spinner /> : <CheckMark />}
+          {compressing ? <CurrentStep /> : <CheckMark />}
           Mengecilkan gambar (lebar maks. 1200 px)
         </li>
         <li className={compressing ? "flex items-center gap-2 text-ink-soft" : "flex items-center gap-2"}>
-          {compressing ? <span className="size-4" aria-hidden="true" /> : <Spinner />}
+          {compressing ? <span className="size-4 shrink-0" aria-hidden="true" /> : <CurrentStep />}
           Menyimpan foto dan membaca isi struk
         </li>
       </ol>
@@ -55,6 +47,15 @@ function ScanProgress({ scan }: { scan: Scan }) {
         Batalkan
       </Button>
     </div>
+  );
+}
+
+/** The step running now; the scan animation above already shows the work in progress. */
+function CurrentStep() {
+  return (
+    <span aria-hidden="true" className="flex size-4 shrink-0 items-center justify-center">
+      <span className="size-2.5 animate-pulse rounded-full border border-ink bg-cta motion-reduce:animate-none" />
+    </span>
   );
 }
 
