@@ -38,19 +38,21 @@ const SUMMARY_STATUS: Record<PaymentStatus, string> = {
 interface SummaryInput {
   title: string;
   total: number;
-  participants: Array<{ name: string; finalTotal: number; status: PaymentStatus }>;
+  participants: Array<{ name: string; finalTotal: number; status: PaymentStatus; isHost: boolean }>;
   link: string;
 }
 
 /** Plain-text recap for a WhatsApp group; *asterisks* render as bold there. */
 export function buildGroupSummary({ title, total, participants, link }: SummaryInput): string {
-  const paidCount = participants.filter((p) => p.status === "PAID").length;
+  const friends = participants.filter((p) => !p.isHost);
+  const paidCount = friends.filter((p) => p.status === "PAID").length;
   const lines = participants.map(
-    (p, index) => `${index + 1}. ${p.name}: ${formatRupiah(p.finalTotal)} (${SUMMARY_STATUS[p.status]})`
+    (p, index) =>
+      `${index + 1}. ${p.name}: ${formatRupiah(p.finalTotal)} (${p.isHost ? "yang bayar" : SUMMARY_STATUS[p.status]})`
   );
   return [
     `*Patungan ${title}*`,
-    `Total ${formatRupiah(total)}, ${paidCount} dari ${participants.length} orang sudah lunas.`,
+    `Total ${formatRupiah(total)}, ${paidCount} dari ${friends.length} orang sudah lunas.`,
     "",
     ...lines,
     "",

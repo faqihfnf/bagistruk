@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { billRecord as record } from "@/test/bill-record";
-import { buildBillView } from "./bill-view";
+import { buildBillView, computeProgress } from "./bill-view";
 
 describe("buildBillView", () => {
   it("gives every participant integer lines that add up to their subtotal", () => {
@@ -39,5 +39,17 @@ describe("buildBillView", () => {
     expect(view.payment.hasQrisImage).toBe(true);
     expect(JSON.stringify(view)).not.toContain("qris/2026/12/x.png");
     expect(JSON.stringify(view)).not.toContain("proofs/x.webp");
+  });
+});
+
+describe("computeProgress", () => {
+  it("leaves the host's own share out of counts and money", () => {
+    const progress = computeProgress([
+      { isHost: true, status: "PAID", finalTotal: 30_000 },
+      { isHost: false, status: "PAID", finalTotal: 20_000 },
+      { isHost: false, status: "PENDING", finalTotal: 25_000 },
+      { isHost: false, status: "UNPAID", finalTotal: 15_000 },
+    ]);
+    expect(progress).toEqual({ totalCount: 3, paidCount: 1, pendingCount: 1, collected: 20_000, outstanding: 40_000 });
   });
 });

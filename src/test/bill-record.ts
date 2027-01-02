@@ -23,9 +23,9 @@ export function billRecord(overrides: Partial<BillRecord> = {}): BillRecord {
     ],
     adjustments: [{ id: "a1", type: "FEE", label: "Ongkir", amount: 3_000, allocation: "EQUAL" }],
     participants: [
-      { id: "p1", name: "Rina", avatarColor: "#FDE047", paymentStatus: "PAID", proofImageKey: null, paidAt: new Date("2026-12-24T06:00:00Z") },
-      { id: "p2", name: "Dimas", avatarColor: "#86EFAC", paymentStatus: "PENDING", proofImageKey: "proofs/x.webp", paidAt: null },
-      { id: "p3", name: "Budi", avatarColor: "#93C5FD", paymentStatus: "UNPAID", proofImageKey: null, paidAt: null },
+      { id: "p1", name: "Rina", avatarColor: "#FDE047", isHost: false, paymentStatus: "PAID", proofImageKey: null, paidAt: new Date("2026-12-24T06:00:00Z") },
+      { id: "p2", name: "Dimas", avatarColor: "#86EFAC", isHost: false, paymentStatus: "PENDING", proofImageKey: "proofs/x.webp", paidAt: null },
+      { id: "p3", name: "Budi", avatarColor: "#93C5FD", isHost: false, paymentStatus: "UNPAID", proofImageKey: null, paidAt: null },
     ],
     assignments: [
       { billItemId: "i1", participantId: "p1", shareWeight: 1 },

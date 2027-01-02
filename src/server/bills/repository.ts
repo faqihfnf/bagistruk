@@ -82,6 +82,7 @@ export async function findBillBySlug(slug: string): Promise<StoredBill | null> {
       id: p.id,
       name: p.name,
       avatarColor: p.avatarColor,
+      isHost: p.isHost,
       paymentStatus: p.paymentStatus,
       proofImageKey: p.proofImageKey,
       paidAt: p.paidAt,
@@ -124,6 +125,7 @@ export async function findBillAccess(slug: string): Promise<BillAccess | null> {
 
 export interface ParticipantPaymentState {
   id: string;
+  isHost: boolean;
   paymentStatus: PaymentStatus;
   proofImageKey: string | null;
   paidAt: Date | null;
@@ -136,6 +138,7 @@ export async function findParticipant(
   const [row] = await getDb()
     .select({
       id: participants.id,
+      isHost: participants.isHost,
       paymentStatus: participants.paymentStatus,
       proofImageKey: participants.proofImageKey,
       paidAt: participants.paidAt,
@@ -157,6 +160,7 @@ export async function updateParticipantPayment(
     .where(and(eq(participants.id, participantId), eq(participants.billId, billId)))
     .returning({
       id: participants.id,
+      isHost: participants.isHost,
       paymentStatus: participants.paymentStatus,
       proofImageKey: participants.proofImageKey,
       paidAt: participants.paidAt,
@@ -187,10 +191,11 @@ export async function listBillSummaries(userId: string, limit: number): Promise<
       computedTotal: bills.computedTotal,
       createdAt: bills.createdAt,
       expiresAt: bills.expiresAt,
-      participantCount: sql<number>`count(${participants.id})::int`,
-      paidCount: sql<number>`(count(${participants.id}) filter (where ${participants.paymentStatus} = 'PAID'))::int`,
-      pendingCount: sql<number>`(count(${participants.id}) filter (where ${participants.paymentStatus} = 'PENDING'))::int`,
-      unpaidAmount: sql<number>`coalesce(sum(${participants.calculatedTotal}) filter (where ${participants.paymentStatus} <> 'PAID'), 0)::int`,
+      // The host's own share is never owed, so every count below covers friends only.
+      participantCount: sql<number>`(count(${participants.id}) filter (where not ${participants.isHost}))::int`,
+      paidCount: sql<number>`(count(${participants.id}) filter (where not ${participants.isHost} and ${participants.paymentStatus} = 'PAID'))::int`,
+      pendingCount: sql<number>`(count(${participants.id}) filter (where not ${participants.isHost} and ${participants.paymentStatus} = 'PENDING'))::int`,
+      unpaidAmount: sql<number>`coalesce(sum(${participants.calculatedTotal}) filter (where not ${participants.isHost} and ${participants.paymentStatus} <> 'PAID'), 0)::int`,
     })
     .from(bills)
     .leftJoin(participants, eq(participants.billId, bills.id))

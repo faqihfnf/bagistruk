@@ -48,6 +48,26 @@ describe("createBillSchema", () => {
   });
 });
 
+describe("createBillSchema host flag", () => {
+  const withHosts = (...hostIndexes: number[]) => {
+    const payload = validBillPayload();
+    return {
+      ...payload,
+      participants: (payload.participants as Array<Record<string, unknown>>).map((p, index) => ({ ...p, isHost: hostIndexes.includes(index) })),
+    };
+  };
+
+  it("defaults to no host and accepts exactly one", () => {
+    expect(createBillSchema.parse(validBillPayload()).participants.every((p) => !p.isHost)).toBe(true);
+    expect(issues(withHosts(0))).toEqual([]);
+  });
+
+  it("refuses two hosts, or a bill with only the host", () => {
+    expect(issues(withHosts(0, 1))).toContain("Hanya satu peserta yang bisa ditandai sebagai yang bayar.");
+    expect(issues(withHosts(0, 1, 2))).toContain("Tambahkan minimal satu teman selain yang bayar.");
+  });
+});
+
 describe("claimPaymentSchema", () => {
   it("only accepts proof keys minted for proofs", () => {
     expect(claimPaymentSchema.parse({}).proofImageKey).toBeNull();

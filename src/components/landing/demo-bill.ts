@@ -9,9 +9,9 @@ export const DEMO_TITLE = "Makan Siang Tim";
 export const DEMO_MERCHANT = "Contoh: pesanan GoFood";
 
 const PEOPLE = [
-  { id: "kamu", name: "Kamu", avatarColor: AVATAR_COLORS[0] },
-  { id: "rina", name: "Rina", avatarColor: AVATAR_COLORS[1] },
-  { id: "budi", name: "Budi", avatarColor: AVATAR_COLORS[2] },
+  { id: "kamu", name: "Kamu", avatarColor: AVATAR_COLORS[0], isHost: true },
+  { id: "rina", name: "Rina", avatarColor: AVATAR_COLORS[1], isHost: false },
+  { id: "budi", name: "Budi", avatarColor: AVATAR_COLORS[2], isHost: false },
 ];
 
 const ITEMS = [
@@ -71,7 +71,7 @@ export function demoFriendView(participantId: string): { participant: Participan
       adjustments: ADJUSTMENTS,
       participants: PEOPLE.map((person) => ({
         ...person,
-        paymentStatus: "UNPAID" as const,
+        paymentStatus: person.isHost ? ("PAID" as const) : ("UNPAID" as const),
         proofImageKey: null,
         paidAt: null,
       })),
