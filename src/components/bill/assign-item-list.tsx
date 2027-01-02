@@ -25,7 +25,7 @@ export function AssignItemList({ items, participants, assignments, onOpen }: Ass
               type="button"
               aria-haspopup="dialog"
               onClick={() => onOpen(item.id)}
-              className="w-full space-y-2 rounded-xl border-2 border-ink bg-surface p-3 text-left shadow-hard-sm enabled:active:translate-x-[2px] enabled:active:translate-y-[2px] enabled:active:shadow-none"
+              className="w-full space-y-2 rounded-xl border-2 border-ink bg-surface p-3 text-left shadow-hard-sm enabled:active:translate-x-0.5 enabled:active:translate-y-0.5 enabled:active:shadow-none"
             >
               <span className="flex items-start justify-between gap-2">
                 <span className="text-sm font-bold">

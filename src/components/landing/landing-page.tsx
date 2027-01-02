@@ -154,7 +154,7 @@ function Hero() {
 /** The two lighter stresses in the hero headline, so the "struk" sticker stays the one focal point. */
 function HeroUnderline({ children }: { children: string }) {
   return (
-    <span className="whitespace-nowrap underline decoration-cta decoration-[5px] underline-offset-[6px] [text-decoration-skip-ink:none] sm:decoration-[6px] sm:underline-offset-[8px]">
+    <span className="whitespace-nowrap underline decoration-cta decoration-[5px] underline-offset-[6px] [text-decoration-skip-ink:none] sm:decoration-[6px] sm:underline-offset-8">
       {children}
     </span>
   );
