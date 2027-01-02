@@ -121,8 +121,8 @@ function Hero() {
             </span>
           </h1>
           <p className="text-base font-medium leading-relaxed text-ink/80">
-            AI membaca daftar menu dari struk restoran atau pesanan online, dan mengabaikan harga coret. Pajak, ongkir,
-            dan diskon dibagi proporsional. Kirim satu link ke grup, teman cukup cek bagiannya lalu transfer tanpa login.
+            AI membaca menu dan melewati harga coret. Pajak, ongkir, dan diskon ikut dibagi sesuai pesanan
+            masing-masing. Teman cukup buka link, tanpa daftar.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link href={SCAN_PATH} className={buttonClasses({ variant: "primary" })}>
@@ -133,7 +133,7 @@ function Hero() {
             </a>
           </div>
           <p className="text-xs font-bold text-ink-soft">
-            Tanpa potongan admin · Teman tidak perlu login · Foto struk dihapus otomatis setelah 30 hari
+            Gratis, tanpa potongan admin · Foto struk dihapus otomatis setelah 30 hari
           </p>
         </div>
         <div className="md:col-span-5">

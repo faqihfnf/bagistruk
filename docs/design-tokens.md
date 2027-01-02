@@ -55,6 +55,7 @@ Gunakan warna pastel tegas dengan teks gelap `#171717` (kontras tinggi):
 * Semua animasi berhenti dengan `prefers-reduced-motion`.
 
 ## 8. Animasi Dekoratif
-* **Hanya sekali, selesai di bawah 5 detik.** Contoh: intro kartu struk di hero landing (`animate-rise`, `animate-pop`, `animate-scan-once`) yang meniru urutan scan: garis menyapu, baris muncul bergantian, lalu total dan status teman. Tidak ada animasi berulang tanpa henti di luar loading state.
-* **Tinggi elemen tetap** selama animasi (hanya opacity dan transform), jadi tata letak tidak bergeser.
-* Dengan `prefers-reduced-motion`, elemen memakai `motion-reduce:animate-none` dan keadaan akhir langsung tampil.
+* **Hanya sekali, selesai dalam sekitar 7 detik, bisa diputar ulang.** Contoh: struk di hero landing memerankan judulnya. Struk tercetak (`animate-print`), garis scan menyapu (`animate-scan-once`) dan tiap baris berkedip saat terbaca (`animate-scan-hit`), inisial pemesan muncul per menu (`animate-pop`), lalu bagian masing-masing, link tagihan, dan status teman yang berubah. Tombol "Putar ulang contoh" memulai ulang ceritanya. Tidak ada animasi berulang tanpa henti di luar loading state.
+* **Angka di ilustrasi tetap dihitung**, tidak diketik: total dan bagian tiap orang di struk hero berasal dari `calculateSplit`.
+* **Tinggi elemen tetap** selama animasi (hanya opacity, transform, clip-path, dan warna latar), jadi tata letak tidak bergeser.
+* Dengan `prefers-reduced-motion`, elemen memakai `motion-reduce:animate-none`, keadaan akhir (termasuk status teman) langsung tampil, dan tombol putar ulang disembunyikan.
