@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { DraftAction, DraftPayment } from "@/lib/bill-draft";
 import { errorMessage } from "@/lib/client/api";
 import { uploadImage } from "@/lib/client/endpoints";
+import { AccountNumberField } from "./account-number-field";
 import { compressImageWidthOnly } from "@/lib/client/image-compression";
 import { decodeQrisImage } from "@/lib/client/qris-decode";
 import {
@@ -251,14 +252,12 @@ export function PaymentForm({ payment, dispatch, saved }: PaymentFormProps) {
         placeholder="Misal: BCA atau GoPay"
         onValueChange={(methodLabel) => set({ methodLabel })}
       />
-      <TextField
+      <AccountNumberField
         label="Nomor rekening atau nomor HP e-wallet"
-        inputMode="numeric"
+        methodLabel={payment.methodLabel}
         value={payment.accountNumber}
-        maxLength={64}
         placeholder="Misal: 5410982311"
-        onChange={(event) => set({ accountNumber: event.target.value })}
-        inputClassName="font-mono tabular-nums"
+        onValueChange={(accountNumber) => set({ accountNumber })}
       />
       <TextField
         label="Atas nama"

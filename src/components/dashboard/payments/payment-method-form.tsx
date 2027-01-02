@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { AccountNumberField } from "@/components/bill/account-number-field";
 import { ComboboxField } from "@/components/ui/combobox";
 import { SegmentedControl, TextField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
@@ -154,13 +155,11 @@ export function PaymentMethodForm({ isFirst, onSaved, onCancel }: PaymentMethodF
               onValueChange={setLabel}
               placeholder={type === "BANK" ? "Misal: BCA" : "Misal: GoPay"}
             />
-            <TextField
+            <AccountNumberField
               label={type === "BANK" ? "Nomor rekening" : "Nomor HP"}
-              inputMode="numeric"
+              methodLabel={label}
               value={accountNumber}
-              maxLength={64}
-              onChange={(e) => setAccountNumber(e.target.value)}
-              inputClassName="font-mono tabular-nums"
+              onValueChange={setAccountNumber}
             />
             <TextField
               label="Atas nama"
