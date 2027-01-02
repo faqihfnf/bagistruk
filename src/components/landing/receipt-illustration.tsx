@@ -190,7 +190,7 @@ function Receipt() {
             <p className="font-mono text-[10px] text-ink-soft">{SAMPLE.meta}</p>
           </header>
 
-          <ul className="space-y-2 py-3 text-xs">
+          <ul className="space-y-1.5 py-3 text-xs">
             {SAMPLE.items.map((item, index) => {
               const readAt = ROWS_AT + index * ROW_STEP;
               const splitAt = SPLIT_AT + index * SPLIT_STEP;
@@ -200,6 +200,27 @@ function Receipt() {
                     <p className="min-w-0 font-bold">
                       <span className="text-ink-soft">{item.qty}x </span>
                       {item.name}
+                      {/* Who ordered it, right beside the dish; kept together when the name wraps. */}
+                      <span className="ml-1.5 inline-flex items-center gap-0.5 whitespace-nowrap align-[-5px]">
+                        {item.by.map((id, i) => {
+                          const person = personById(id);
+                          return person ? (
+                            <Enter key={id} kind="pop" delay={splitAt + i * 90} className="inline-block">
+                              <Initial person={person} />
+                            </Enter>
+                          ) : null;
+                        })}
+                        {item.by.length > 1 && (
+                          <Enter
+                            kind="pop"
+                            delay={splitAt + item.by.length * 90}
+                            className="ml-0.5 inline-block rounded border border-ink bg-info px-1 text-[10px] font-extrabold tabular-nums"
+                          >
+                            ÷{item.by.length}
+                          </Enter>
+                        )}
+                        <span className="sr-only">{`, dipesan ${item.by.map((id) => personById(id)?.name).join(", ")}`}</span>
+                      </span>
                     </p>
                     <Money value={item.lineTotal} className="shrink-0 font-extrabold" />
                   </div>
@@ -215,26 +236,6 @@ function Receipt() {
                       </Enter>
                     </p>
                   )}
-                  <div className="mt-1 flex items-center gap-1">
-                    {item.by.map((id, i) => {
-                      const person = personById(id);
-                      return person ? (
-                        <Enter key={id} kind="pop" delay={splitAt + i * 90}>
-                          <Initial person={person} />
-                        </Enter>
-                      ) : null;
-                    })}
-                    {item.by.length > 1 && (
-                      <Enter
-                        kind="pop"
-                        delay={splitAt + item.by.length * 90}
-                        className="ml-0.5 inline-block rounded border border-ink bg-info px-1 font-mono text-[10px] font-extrabold tabular-nums"
-                      >
-                        ÷{item.by.length}
-                      </Enter>
-                    )}
-                    <span className="sr-only">{`Dipesan ${item.by.map((id) => personById(id)?.name).join(", ")}`}</span>
-                  </div>
                 </Enter>
               );
             })}
