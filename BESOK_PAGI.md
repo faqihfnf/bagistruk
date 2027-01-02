@@ -1,6 +1,6 @@
 # Besok Pagi: Panduan Lanjut BagiStruk
 
-Ringkasnya: MVP (Phase 1 sampai 4) selesai dalam 8 PR, rate limit di PR #9, lalu v2 dalam 4 PR (#10 sampai #13): landing page, login Better Auth, dashboard riwayat struk, rekening & QRIS tersimpan, grup teman, serta pengaturan & kuota. PR #14 menambahkan Cloudflare Turnstile di form link masuk, PR #15 membuat alur scan serta halaman tagihan responsif (dua kolom di desktop), PR #16 menambah section landing: demo bagi struk tanpa daftar, tampilan dari sisi teman, contoh pengingat WhatsApp, serta "cocok untuk siapa" dengan CTA penutup, PR #17 menambah halaman Kebijakan Privasi serta Ketentuan Layanan dan mengganti model Sumopod bawaan ke yang tersedia, PR #18 menengahkan ikon tab, PR #19 mengganti Resend dengan SMTP Sumopod untuk email link masuk, PR #20 merapikan editor menu serta cara memilih siapa pesan apa, PR #21 menandai Host sebagai yang bayar (migrasi `0002`), PR #22 mengganti `<datalist>` bank dengan combobox bergaya sendiri, PR #23 menambah cek format nomor rekening serta konfirmasi sebelum terbit, PR #24 mengganti semua spinner dengan skeleton serta animasi struk dipindai, PR #25 memindahkan toast ke atas dengan latar putih, menambah logo di samping wordmark, serta tautan kembali ke dashboard dari halaman kelola, PR #26 menganimasikan kartu struk di hero landing serta mengganti tombol Masuk/Mulai gratis dengan Dashboard bagi yang sudah login, PR #27 menambah mode gelap (Otomatis/Terang/Gelap) serta judul hero baru, PR #28 menghapus lagi mode gelap atas keputusan pemilik, dan PR #29 memasang judul hero final ("Foto struk, bagi pesanan, kirim link tagihan."), efek tekan saat hover pada tombol berbayangan, serta nama contoh Faqih, Rika, dan Maryam, dan PR #31 merapikan judul hero menjadi satu label "struk" dengan garis bawah oranye, PR #32 membuat hero memenuhi layar pertama di laptop/desktop, dan PR #33 memecah judul hero jadi tiga baris serta menyisakan hanya tombol Dashboard di header bagi yang sudah login, dan PR #34 mengganti teks kecil hero serta membuat struk hero tinggi dengan animasi cerita (cetak, scan, bagi, kirim link, status berubah), dan PR #35 memindahkan inisial pemesan ke samping nama menu serta menambah animasi muncul saat di-scroll di semua section landing, dan PR #36 membuat animasi struk hero berulang (tanpa tombol putar ulang). Semua PR di-merge dengan `gh pr merge --merge --delete-branch` setelah CI hijau. `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` lulus dengan `.env` kosong. Alur lengkap sudah diuji end-to-end di browser terhadap Postgres sungguhan (PGlite), Sejak 1 Januari 2027 `.env` lokal mulai diisi: migrasi sudah diterapkan ke Neon, upload/baca/hapus R2 dan CORS-nya lolos uji, dan Sumopod membaca dua struk uji dengan benar. Login Google, SMTP Sumopod, dan Turnstile belum diuji dengan kredensial asli. Bagian 6 adalah daftar yang perlu dicek pertama kali.
+Ringkasnya: MVP (Phase 1 sampai 4) selesai dalam 8 PR, rate limit di PR #9, lalu v2 dalam 4 PR (#10 sampai #13): landing page, login Better Auth, dashboard riwayat struk, rekening & QRIS tersimpan, grup teman, serta pengaturan & kuota. PR #14 menambahkan Cloudflare Turnstile di form link masuk, PR #15 membuat alur scan serta halaman tagihan responsif (dua kolom di desktop), PR #16 menambah section landing: demo bagi struk tanpa daftar, tampilan dari sisi teman, contoh pengingat WhatsApp, serta "cocok untuk siapa" dengan CTA penutup, PR #17 menambah halaman Kebijakan Privasi serta Ketentuan Layanan dan mengganti model Sumopod bawaan ke yang tersedia, PR #18 menengahkan ikon tab, PR #19 mengganti Resend dengan SMTP Sumopod untuk email link masuk, PR #20 merapikan editor menu serta cara memilih siapa pesan apa, PR #21 menandai Host sebagai yang bayar (migrasi `0002`), PR #22 mengganti `<datalist>` bank dengan combobox bergaya sendiri, PR #23 menambah cek format nomor rekening serta konfirmasi sebelum terbit, PR #24 mengganti semua spinner dengan skeleton serta animasi struk dipindai, PR #25 memindahkan toast ke atas dengan latar putih, menambah logo di samping wordmark, serta tautan kembali ke dashboard dari halaman kelola, PR #26 menganimasikan kartu struk di hero landing serta mengganti tombol Masuk/Mulai gratis dengan Dashboard bagi yang sudah login, PR #27 menambah mode gelap (Otomatis/Terang/Gelap) serta judul hero baru, PR #28 menghapus lagi mode gelap atas keputusan pemilik, dan PR #29 memasang judul hero final ("Foto struk, bagi pesanan, kirim link tagihan."), efek tekan saat hover pada tombol berbayangan, serta nama contoh Faqih, Rika, dan Maryam, dan PR #31 merapikan judul hero menjadi satu label "struk" dengan garis bawah oranye, PR #32 membuat hero memenuhi layar pertama di laptop/desktop, dan PR #33 memecah judul hero jadi tiga baris serta menyisakan hanya tombol Dashboard di header bagi yang sudah login, dan PR #34 mengganti teks kecil hero serta membuat struk hero tinggi dengan animasi cerita (cetak, scan, bagi, kirim link, status berubah), dan PR #35 memindahkan inisial pemesan ke samping nama menu serta menambah animasi muncul saat di-scroll di semua section landing, dan PR #36 membuat animasi struk hero berulang (tanpa tombol putar ulang), dan PR #37 menyiapkan konfigurasi deploy ke `bagistruk.my.id` (custom domain, `vars` produksi, secret lewat `wrangler secret bulk`). Semua PR di-merge dengan `gh pr merge --merge --delete-branch` setelah CI hijau. `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build` lulus dengan `.env` kosong. Alur lengkap sudah diuji end-to-end di browser terhadap Postgres sungguhan (PGlite), Sejak 1 Januari 2027 `.env` lokal mulai diisi: migrasi sudah diterapkan ke Neon, upload/baca/hapus R2 dan CORS-nya lolos uji, dan Sumopod membaca dua struk uji dengan benar. Login Google, SMTP Sumopod, dan Turnstile belum diuji dengan kredensial asli. Bagian 6 adalah daftar yang perlu dicek pertama kali.
 
 ## 1. Variabel `.env` yang perlu diisi
 
@@ -17,9 +17,9 @@ Salin dulu: `Copy-Item .env.example .env` (PowerShell) atau `cp .env.example .en
 | `SUMOPOD_API_KEY` | Ya | Dashboard Sumopod | |
 | `SUMOPOD_BASE_URL` | Tidak | | Default `https://ai.sumopod.com/v1`. |
 | `SUMOPOD_VISION_MODEL` | Tidak | Daftar model Sumopod | Default `gemini/gemini-3.5-flash-lite` (tercepat dan termurah yang membaca struk uji dengan benar). Nama model memakai awalan `gemini/`. Kalau foto struk asli sering salah baca, coba `gemini/gemini-3.5-flash`. |
-| `PUBLIC_APP_URL` | Tidak | | Biarkan kosong untuk lokal. Isi URL produksi (`https://...`) hanya kalau domain di belakang proxy. |
+| `PUBLIC_APP_URL` | Tidak | | Biarkan kosong untuk lokal. Nilai produksi sudah ada di `vars` pada `wrangler.jsonc`. |
 | `BETTER_AUTH_SECRET` | Ya | Buat sendiri: `openssl rand -base64 32` | Minimal 32 karakter. Mengganti nilainya membuat semua sesi login keluar. |
-| `BETTER_AUTH_URL` | Produksi | URL publik aplikasi, mis. `https://bagistruk.example` | Kosong untuk lokal (origin diambil dari request). Di produksi isi sebagai variabel Worker; tanpa ini Better Auth mencetak peringatan "Base URL is not set" dan callback Google bisa salah alamat. |
+| `BETTER_AUTH_URL` | Produksi | URL publik aplikasi, `https://bagistruk.my.id` | Kosong untuk lokal (origin diambil dari request). Nilai produksi sudah ada di `vars` pada `wrangler.jsonc`; tanpa ini Better Auth mencetak peringatan "Base URL is not set" dan callback Google bisa salah alamat. |
 | `GOOGLE_CLIENT_ID` | Tidak | Google Cloud Console, lihat bagian 4 | Isi berpasangan dengan secret. Keduanya kosong = tombol Google disembunyikan. |
 | `GOOGLE_CLIENT_SECRET` | Tidak | Client OAuth yang sama | |
 | `SMTP_HOST` | Produksi | Dashboard Sumopod > SMTP | Untuk email link masuk. Keempat variabel SMTP + `EMAIL_FROM` kosong saat `npm run dev` = link dicetak di terminal; di `next start` atau produksi login email dimatikan dengan pesan yang jelas. |
@@ -101,30 +101,31 @@ Pengirim SMTP ada di `src/server/email/` dan memakai `node:tls`, yang jalan di `
 **Turnstile** (disarankan di produksi, melindungi kredit SMTP dan mencegah form dipakai untuk membanjiri email orang lain):
 
 1. Cloudflare dashboard > Turnstile > Add widget. Mode **Managed**.
-2. Hostnames: domain produksi (dan domain `*.workers.dev` kalau dipakai). Untuk lokal lebih mudah memakai kunci uji di bagian 1.
+2. Hostnames: `bagistruk.my.id`. Untuk lokal lebih mudah memakai kunci uji di bagian 1.
 3. Salin Site Key ke `TURNSTILE_SITE_KEY` dan Secret Key ke `TURNSTILE_SECRET_KEY`.
 
 Captcha hanya dipasang di permintaan link masuk lewat email. Tombol Google tidak memakai captcha karena tidak mengirim email dan Google punya pemeriksaan sendiri.
 
-## 5. Deploy ke Cloudflare (opsional)
+## 5. Deploy ke Cloudflare
 
-OpenNext membundel semua file `.env*` ke dalam Worker saat build. Jadi isi secret lewat Wrangler, dan sebaiknya deploy dari salinan repo tanpa `.env` (atau terima bahwa isinya ikut ke bundle Worker di akunmu).
+Worker hanya melayani `https://bagistruk.my.id`: custom domain di `routes` pada `wrangler.jsonc`, dengan `workers.dev` dan preview URL dimatikan. Jadi login Better Auth dan link share selalu punya satu origin.
 
-```powershell
+- **Variabel biasa** ada di `vars` pada `wrangler.jsonc`: `BETTER_AUTH_URL`, `PUBLIC_APP_URL`, dan `R2_BUCKET_NAME`. Jangan isi variabel di dashboard Worker, karena `wrangler deploy` menggantinya dengan isi `vars`.
+- **Secret** untuk semua variabel lain. Repo ini publik, jadi `GOOGLE_CLIENT_ID`, `SMTP_HOST`, `SMTP_USERNAME`, `EMAIL_FROM`, dan `TURNSTILE_SITE_KEY` juga disimpan sebagai secret, bukan di `vars`. Unggah sekaligus dengan `npx wrangler secret bulk secrets.json`, lalu hapus file JSON itu. Kunci Turnstile harus kunci asli, bukan kunci uji.
+- **`.env` lokal**: biarkan `BETTER_AUTH_URL` dan `PUBLIC_APP_URL` kosong supaya `npm run dev` memakai origin localhost. OpenNext membundel semua file `.env*` ke dalam Worker saat build (nilai di Worker tetap menang), jadi pindahkan `.env` sementara selama `npm run deploy` agar secret lokal tidak ikut ke bundle.
+
+Sebelum deploy pertama:
+
+1. Google Cloud Console > Credentials > OAuth client: tambahkan Authorized JavaScript origin `https://bagistruk.my.id` dan redirect URI `https://bagistruk.my.id/api/auth/callback/google`.
+2. R2 > bucket > Settings > CORS: tambahkan `https://bagistruk.my.id` ke `AllowedOrigins`.
+3. Turnstile: buat widget dengan hostname `bagistruk.my.id`.
+4. Jalankan `npm run db:migrate` ke database produksi.
+
+```bash
 npx wrangler login
-npx wrangler secret put DATABASE_URL
-npx wrangler secret put R2_ACCOUNT_ID
-npx wrangler secret put R2_ACCESS_KEY_ID
-npx wrangler secret put R2_SECRET_ACCESS_KEY
-npx wrangler secret put SUMOPOD_API_KEY
-npx wrangler secret put BETTER_AUTH_SECRET
-npx wrangler secret put GOOGLE_CLIENT_SECRET
-npx wrangler secret put SMTP_PASSWORD
-npx wrangler secret put TURNSTILE_SECRET_KEY
+npx wrangler secret bulk secrets.json
 npm run deploy
 ```
-
-Lalu isi variabel biasa di dashboard Worker: `R2_BUCKET_NAME`, `BETTER_AUTH_URL` (URL produksi), `GOOGLE_CLIENT_ID`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `EMAIL_FROM`, dan `TURNSTILE_SITE_KEY`. Tambahkan domain Worker ke `AllowedOrigins` CORS R2 dan ke redirect URI Google. Nilai di Worker selalu menang atas nilai `.env` yang terbundel.
 
 **Ukuran Worker**: build terakhir 11.474 KiB, gzip 2.709 KiB. Batas paket Workers Free adalah 3 MiB setelah gzip (paket berbayar 10 MiB). Sisa ruang sekitar 360 KiB; kalau deploy ditolak karena ukuran, pindah ke paket berbayar atau kurangi dependensi.
 
@@ -212,6 +213,7 @@ Fitur v2:
 | #34 | `feat/hero-receipt` | Teks kecil hero versi "adil dan praktis", baris bawah tombol tanpa pengulangan "tanpa daftar". Struk hero jadi kertas ramping bertepi sobek dengan animasi sekitar 7 detik: cetak, scan per baris, inisial pemesan per menu, bagian masing-masing (dari `calculateSplit`), link terkirim, status berubah. Ada tombol Putar ulang contoh. |
 | #35 | `feat/landing-scroll-reveal` | Inisial pemesan di struk hero kini di samping nama menu (struk 577 ke 506px). Komponen `Reveal` (IntersectionObserver): section landing naik dan memudar masuk sekali saat di-scroll, kartu bergantian 90ms. Tidak menyembunyikan apa pun tanpa JS, dengan reduced motion, atau saat dibuka lewat `#section`. |
 | #36 | `feat/hero-receipt-loop` | Tombol Putar ulang contoh dihapus. Struk hero berulang: cerita sekitar 7 detik, tahan sampai 10,5 detik, struk terangkat 350ms, lalu struk baru tercetak. Perulangan menunggu saat struk tidak terlihat, tab tersembunyi, atau kursor di atas struk. Reduced motion tetap diam di keadaan akhir. |
+| #37 | `chore/deploy-config` | `wrangler.jsonc`: custom domain `bagistruk.my.id`, `workers.dev` dan preview URL mati, `vars` publik (`BETTER_AUTH_URL`, `PUBLIC_APP_URL`, `R2_BUCKET_NAME`). Variabel lain jadi secret karena repo publik. Panduan deploy di README dan bagian 5 ditulis ulang: jangan isi variabel di dashboard (ditimpa `wrangler deploy`), pindahkan `.env` selama build. |
 
 Tidak ada PR yang perlu di-merge lokal; `gh` sudah login dan semua merge lewat GitHub.
 

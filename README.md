@@ -77,22 +77,23 @@ drizzle/               Migrasi SQL hasil drizzle-kit
 
 ## Deploy ke Cloudflare
 
-Isi secret di Worker, bukan di `.env`, karena OpenNext ikut membundel file `.env*` ke dalam Worker saat build:
+Worker hanya melayani `https://bagistruk.my.id`: custom domain di `routes` pada `wrangler.jsonc`, dengan `workers.dev` dan preview URL dimatikan. Jadi login Better Auth dan link share selalu punya satu origin.
+
+- **Variabel biasa** ada di `vars` pada `wrangler.jsonc`: `BETTER_AUTH_URL`, `PUBLIC_APP_URL`, dan `R2_BUCKET_NAME`. Jangan isi variabel di dashboard Worker, karena `wrangler deploy` menggantinya dengan isi `vars`.
+- **Secret** untuk semua variabel lain. Repo ini publik, jadi `GOOGLE_CLIENT_ID`, `SMTP_HOST`, `SMTP_USERNAME`, `EMAIL_FROM`, dan `TURNSTILE_SITE_KEY` juga disimpan sebagai secret, bukan di `vars`. Unggah sekaligus dengan `npx wrangler secret bulk secrets.json`, lalu hapus file JSON itu. Kunci Turnstile harus kunci asli, bukan kunci uji.
+- **`.env` lokal**: biarkan `BETTER_AUTH_URL` dan `PUBLIC_APP_URL` kosong supaya `npm run dev` memakai origin localhost. OpenNext membundel semua file `.env*` ke dalam Worker saat build (nilai di Worker tetap menang), jadi pindahkan `.env` sementara selama `npm run deploy` agar secret lokal tidak ikut ke bundle.
+
+Sebelum deploy pertama:
+
+1. Google Cloud Console > Credentials > OAuth client: tambahkan Authorized JavaScript origin `https://bagistruk.my.id` dan redirect URI `https://bagistruk.my.id/api/auth/callback/google`.
+2. R2 > bucket > Settings > CORS: tambahkan `https://bagistruk.my.id` ke `AllowedOrigins`.
+3. Turnstile: buat widget dengan hostname `bagistruk.my.id`.
+4. Jalankan `npm run db:migrate` ke database produksi.
 
 ```bash
 npx wrangler login
-npx wrangler secret put DATABASE_URL
-npx wrangler secret put R2_ACCOUNT_ID
-npx wrangler secret put R2_ACCESS_KEY_ID
-npx wrangler secret put R2_SECRET_ACCESS_KEY
-npx wrangler secret put SUMOPOD_API_KEY
-npx wrangler secret put BETTER_AUTH_SECRET
-npx wrangler secret put GOOGLE_CLIENT_SECRET   # kalau login Google dipakai
-npx wrangler secret put SMTP_PASSWORD          # kalau login email dipakai
-npx wrangler secret put TURNSTILE_SECRET_KEY   # captcha form link masuk
+npx wrangler secret bulk secrets.json
 npm run deploy
 ```
-
-`R2_BUCKET_NAME` dan `BETTER_AUTH_URL` (URL produksi) wajib diisi juga, cukup sebagai variabel biasa (bukan secret) di dashboard Worker, begitu juga `GOOGLE_CLIENT_ID`, `EMAIL_FROM`, dan `TURNSTILE_SITE_KEY`. Redirect URI Google: `https://DOMAIN/api/auth/callback/google`. `SUMOPOD_BASE_URL` dan `SUMOPOD_VISION_MODEL` punya nilai default di kode, dan `PUBLIC_APP_URL` boleh kosong. Nilai di Worker selalu menang atas nilai dari `.env` yang ikut terbundel.
 
 Rate limit `/api/receipts/parse` (5 per menit per akun) dan `/api/uploads` (20 per menit per IP) dideklarasikan di bagian `ratelimits` di `wrangler.jsonc` dan ikut terpasang saat deploy. Angkanya berasal dari `src/server/rate-limit.ts`; ubah keduanya bersamaan, karena test memeriksa keduanya sama.

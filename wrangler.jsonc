@@ -31,7 +31,18 @@
   ],
   "observability": {
     "enabled": true
+  },
+  // Serve only on the production domain, so Better Auth and share links have one origin.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "bagistruk.my.id", "custom_domain": true }],
+  // Public, non-secret values only: this repo is public. Everything else (DATABASE_URL, R2 keys,
+  // SUMOPOD_*, BETTER_AUTH_SECRET, GOOGLE_*, SMTP_*, EMAIL_FROM, TURNSTILE_*) is a Worker secret,
+  // uploaded with `npx wrangler secret bulk`; see README.md. `wrangler deploy` replaces vars set in
+  // the dashboard, so keep plain vars here rather than in the dashboard.
+  "vars": {
+    "BETTER_AUTH_URL": "https://bagistruk.my.id",
+    "PUBLIC_APP_URL": "https://bagistruk.my.id",
+    "R2_BUCKET_NAME": "bagistruk-receipts"
   }
-  // Secrets (DATABASE_URL, R2_*, SUMOPOD_*, PUBLIC_APP_URL) are set with
-  // `npx wrangler secret put <NAME>`; see BESOK_PAGI.md.
 }
