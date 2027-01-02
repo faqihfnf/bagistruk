@@ -11,7 +11,7 @@ export type ButtonVariant =
   | "dark";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-cta text-ink",
+  primary: "bg-cta text-on-accent",
   secondary: "bg-surface text-ink",
   muted: "bg-muted text-ink",
   success: "bg-paid text-ink",

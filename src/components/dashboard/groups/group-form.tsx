@@ -56,7 +56,7 @@ export function GroupForm({ onSaved, onCancel }: { onSaved: (group: SavedGroup) 
           />
         </div>
         {error && (
-          <p role="alert" className="text-xs font-bold text-red-800">
+          <p role="alert" className="text-xs font-bold text-danger">
             {error}
           </p>
         )}

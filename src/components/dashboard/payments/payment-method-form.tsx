@@ -182,7 +182,7 @@ export function PaymentMethodForm({ isFirst, onSaved, onCancel }: PaymentMethodF
         )}
 
         {error && (
-          <p role="alert" className="text-xs font-bold text-red-800">
+          <p role="alert" className="text-xs font-bold text-danger">
             {error}
           </p>
         )}

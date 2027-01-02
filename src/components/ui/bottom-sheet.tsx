@@ -38,7 +38,7 @@ export function BottomSheet({ open, onClose, title, width = "wide", children }: 
         if (event.target === event.currentTarget) onClose();
       }}
       className={cn(
-        "fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[92dvh] w-full max-w-[440px] overflow-hidden rounded-t-2xl border-2 border-b-0 border-ink bg-canvas p-0 text-ink backdrop:bg-ink/50 md:inset-0 md:my-auto md:h-fit md:max-h-[85dvh] md:rounded-2xl md:border-b-2 md:shadow-hard",
+        "fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[92dvh] w-full max-w-[440px] overflow-hidden rounded-t-2xl border-2 border-b-0 border-ink bg-canvas p-0 text-ink backdrop:bg-scrim/60 md:inset-0 md:my-auto md:h-fit md:max-h-[85dvh] md:rounded-2xl md:border-b-2 md:shadow-hard",
         width === "wide" ? "md:max-w-2xl" : "md:max-w-md"
       )}
     >

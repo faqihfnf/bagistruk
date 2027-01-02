@@ -35,13 +35,13 @@ export function ParticipantBar({ participants, onAdd, onRemove }: ParticipantBar
           {participants.map((p) => (
             <li
               key={p.id}
-              className="flex items-stretch overflow-hidden rounded-lg border-2 border-ink text-ink"
+              className="flex items-stretch overflow-hidden rounded-lg border-2 border-ink text-on-accent"
               style={{ backgroundColor: p.avatarColor }}
             >
               <span className="flex items-center gap-1.5 pl-3 pr-1 text-sm font-extrabold">
                 {p.name}
                 {p.isHost && (
-                  <span className="rounded border border-ink bg-surface px-1 py-0.5 text-[10px] leading-none">
+                  <span className="rounded border border-ink bg-surface px-1 py-0.5 text-[10px] leading-none text-ink">
                     KAMU
                   </span>
                 )}
@@ -50,7 +50,7 @@ export function ParticipantBar({ participants, onAdd, onRemove }: ParticipantBar
                 type="button"
                 aria-label={`Hapus ${p.name}`}
                 onClick={() => onRemove(p.id)}
-                className="flex min-h-11 w-11 items-center justify-center text-lg font-extrabold leading-none hover:bg-ink/10"
+                className="flex min-h-11 w-11 items-center justify-center text-lg font-extrabold leading-none hover:bg-on-accent/10"
               >
                 <span aria-hidden="true">×</span>
               </button>

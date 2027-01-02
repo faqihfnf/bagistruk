@@ -161,7 +161,7 @@ export function ReceiptIllustration() {
             <Money value={SAMPLE.fee.amount} sign="+" className="font-bold" />
           </dd>
         </Enter>
-        <Enter as="div" delay={feesAt + 150} className="flex justify-between gap-2 text-emerald-800">
+        <Enter as="div" delay={feesAt + 150} className="flex justify-between gap-2 text-success">
           <dt>{SAMPLE.discount.label}</dt>
           <dd>
             <Money value={SAMPLE.discount.amount} sign="-" className="font-bold" />

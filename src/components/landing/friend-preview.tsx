@@ -36,7 +36,7 @@ function FakeButton({ children, primary = false }: { children: ReactNode; primar
     <span
       className={
         primary
-          ? "flex min-h-10 items-center justify-center rounded-xl border-2 border-ink bg-cta text-xs font-extrabold shadow-hard"
+          ? "flex min-h-10 items-center justify-center rounded-xl border-2 border-ink bg-cta text-xs font-extrabold text-on-accent shadow-hard"
           : "flex min-h-9 flex-1 items-center justify-center rounded-lg border-2 border-ink bg-surface text-[11px] font-extrabold"
       }
     >

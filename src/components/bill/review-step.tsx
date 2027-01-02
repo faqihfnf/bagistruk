@@ -99,7 +99,7 @@ export function ReviewStep({ draft, dispatch, preview, uploadWarning, onBack, on
                   <Money value={summary.feesTotal} sign="+" />
                 </dd>
               </div>
-              <div className="flex justify-between gap-2 text-emerald-900">
+              <div className="flex justify-between gap-2 text-success">
                 <dt>Diskon</dt>
                 <dd>
                   <Money value={summary.discountsTotal} sign="-" />

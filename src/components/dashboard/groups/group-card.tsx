@@ -78,7 +78,7 @@ export function GroupCard({ group: initial, onDeleted }: GroupCardProps) {
           {group.members.map((member, index) => (
             <li
               key={member}
-              className="inline-flex min-h-11 items-center rounded-lg border-2 border-ink pl-3 text-sm font-extrabold"
+              className="inline-flex min-h-11 items-center rounded-lg border-2 border-ink pl-3 text-sm font-extrabold text-on-accent"
               style={{ backgroundColor: AVATAR_COLORS[index % AVATAR_COLORS.length] }}
             >
               {member}
@@ -122,7 +122,7 @@ export function GroupCard({ group: initial, onDeleted }: GroupCardProps) {
       </form>
 
       {error && (
-        <p role="alert" className="text-xs font-bold text-red-800">
+        <p role="alert" className="text-xs font-bold text-danger">
           {error}
         </p>
       )}

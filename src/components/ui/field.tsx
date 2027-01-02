@@ -30,7 +30,7 @@ export function FieldShell({ id, label, hint, error, labelClassName, className, 
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="text-xs font-bold text-red-800">
+        <p id={`${id}-error`} className="text-xs font-bold text-danger">
           {error}
         </p>
       )}
