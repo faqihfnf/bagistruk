@@ -1,4 +1,4 @@
-import { ArrowRight, Briefcase, ChevronDown, House, PartyPopper, Repeat } from "lucide-react";
+import { ArrowRight, Briefcase, ChevronDown, Coffee, House, Repeat } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/layout/brand";
@@ -29,7 +29,7 @@ const NAV_LINKS = [
   { href: "#faq", label: "FAQ" },
 ] as const;
 
-const USE_CASE_ICONS = { office: Briefcase, home: House, party: PartyPopper, repeat: Repeat } as const;
+const USE_CASE_ICONS = { office: Briefcase, home: House, coffee: Coffee, repeat: Repeat } as const;
 
 /** One landing section: a full-width band with a heading and an optional lead line. */
 function Section({
