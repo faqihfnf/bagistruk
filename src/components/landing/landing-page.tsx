@@ -11,12 +11,15 @@ import { FAQ, FEATURES, HOW_IT_WORKS, USE_CASES } from "./content";
 import { demoFriendView } from "./demo-bill";
 import { FriendPreview } from "./friend-preview";
 import { ReceiptIllustration } from "./receipt-illustration";
+import { Reveal } from "./reveal";
 import { ReminderPreview } from "./reminder-preview";
 import { SplitDemo } from "./split-demo";
 
 const SCAN_PATH = "/dashboard/new";
 const DASHBOARD_PATH = "/dashboard";
 const container = "mx-auto w-full max-w-5xl px-4 sm:px-6";
+/** Gap between cards of one row as they scroll in, in ms. */
+const STAGGER = 90;
 
 const NAV_LINKS = [
   { href: "#cara-kerja", label: "Cara kerja" },
@@ -33,12 +36,15 @@ function Section({
   tone,
   title,
   intro,
+  revealsItself = false,
   children,
 }: {
   id?: string;
   tone: "canvas" | "muted";
   title: string;
   intro?: string;
+  /** Set when the content staggers its own cards in, so it is not revealed twice. */
+  revealsItself?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -48,13 +54,13 @@ function Section({
       className={cn("scroll-mt-16 border-t-2 border-ink", tone === "muted" ? "bg-muted" : "bg-canvas")}
     >
       <div className={cn(container, "py-10 md:py-12")}>
-        <div className="mb-5 max-w-2xl space-y-1.5">
+        <Reveal className="mb-5 max-w-2xl space-y-1.5">
           <h2 id={id ? `${id}-judul` : undefined} className="text-xl font-extrabold tracking-[-0.02em]">
             {title}
           </h2>
           {intro && <p className="text-sm leading-relaxed text-ink/75">{intro}</p>}
-        </div>
-        {children}
+        </Reveal>
+        {revealsItself ? children : <Reveal delay={120}>{children}</Reveal>}
       </div>
     </section>
   );
@@ -157,10 +163,12 @@ function HowItWorks() {
   return (
     <section id="cara-kerja" className="scroll-mt-16 border-t-2 border-ink bg-muted">
       <div className={cn(container, "py-10 md:py-12")}>
-        <h2 className="mb-5 text-xl font-extrabold tracking-[-0.02em]">Cara kerjanya</h2>
+        <Reveal>
+          <h2 className="mb-5 text-xl font-extrabold tracking-[-0.02em]">Cara kerjanya</h2>
+        </Reveal>
         <ol className="grid gap-4 md:grid-cols-3">
-          {HOW_IT_WORKS.map((step) => (
-            <li key={step.step}>
+          {HOW_IT_WORKS.map((step, index) => (
+            <Reveal as="li" key={step.step} delay={STAGGER * (index + 1)}>
               <Card as="div" className="h-full space-y-2 p-4">
                 <span className="inline-block rounded-md border-2 border-ink bg-pending px-2 py-0.5 font-mono text-xs font-extrabold tabular-nums">
                   {step.step}
@@ -168,7 +176,7 @@ function HowItWorks() {
                 <h3 className="text-sm font-extrabold">{step.title}</h3>
                 <p className="text-sm leading-relaxed text-ink/75">{step.body}</p>
               </Card>
-            </li>
+            </Reveal>
           ))}
         </ol>
       </div>
@@ -180,18 +188,22 @@ function Features() {
   return (
     <section id="fitur" className="scroll-mt-16 border-t-2 border-ink bg-muted">
       <div className={cn(container, "py-10 md:py-12")}>
-        <h2 className="mb-5 text-xl font-extrabold tracking-[-0.02em]">Dirancang untuk patungan sehari-hari</h2>
+        <Reveal>
+          <h2 className="mb-5 text-xl font-extrabold tracking-[-0.02em]">Dirancang untuk patungan sehari-hari</h2>
+        </Reveal>
         <div className="grid gap-4 md:grid-cols-3">
-          {FEATURES.map((feature) => (
-            <Card as="article" key={feature.title} className="space-y-2 p-4">
-              <span
-                className={cn("inline-block rounded-md border-2 border-ink px-2 py-0.5 text-[11px] font-extrabold", feature.tone)}
-              >
-                {feature.badge}
-              </span>
-              <h3 className="text-sm font-extrabold">{feature.title}</h3>
-              <p className="text-sm leading-relaxed text-ink/75">{feature.body}</p>
-            </Card>
+          {FEATURES.map((feature, index) => (
+            <Reveal key={feature.title} delay={STAGGER * (index + 1)}>
+              <Card as="article" className="h-full space-y-2 p-4">
+                <span
+                  className={cn("inline-block rounded-md border-2 border-ink px-2 py-0.5 text-[11px] font-extrabold", feature.tone)}
+                >
+                  {feature.badge}
+                </span>
+                <h3 className="text-sm font-extrabold">{feature.title}</h3>
+                <p className="text-sm leading-relaxed text-ink/75">{feature.body}</p>
+              </Card>
+            </Reveal>
           ))}
         </div>
       </div>
@@ -203,22 +215,25 @@ function Faq() {
   return (
     <section id="faq" className="scroll-mt-16 border-t-2 border-ink bg-muted">
       <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 md:py-12">
-        <h2 className="mb-5 text-xl font-extrabold tracking-[-0.02em]">Pertanyaan umum</h2>
+        <Reveal>
+          <h2 className="mb-5 text-xl font-extrabold tracking-[-0.02em]">Pertanyaan umum</h2>
+        </Reveal>
         <div className="space-y-2.5">
           {FAQ.map((item, index) => (
-            <details
-              key={item.question}
-              open={index === 0}
-              className="group overflow-hidden rounded-xl border-2 border-ink bg-surface shadow-hard"
-            >
-              <summary className="flex min-h-11 list-none items-center justify-between gap-3 p-4 text-sm font-extrabold [&::-webkit-details-marker]:hidden">
-                {item.question}
-                <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-180" />
-              </summary>
-              <p className="border-t-2 border-dashed border-ink/20 px-4 pb-4 pt-3 text-sm leading-relaxed text-ink/80">
-                {item.answer}
-              </p>
-            </details>
+            <Reveal key={item.question} delay={60 * (index + 1)}>
+              <details
+                open={index === 0}
+                className="group overflow-hidden rounded-xl border-2 border-ink bg-surface shadow-hard"
+              >
+                <summary className="flex min-h-11 list-none items-center justify-between gap-3 p-4 text-sm font-extrabold [&::-webkit-details-marker]:hidden">
+                  {item.question}
+                  <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <p className="border-t-2 border-dashed border-ink/20 px-4 pb-4 pt-3 text-sm leading-relaxed text-ink/80">
+                  {item.answer}
+                </p>
+              </details>
+            </Reveal>
           ))}
         </div>
       </div>
@@ -262,12 +277,12 @@ function Reminders() {
 
 function UseCases() {
   return (
-    <Section id="untuk-siapa" tone="canvas" title="Cocok untuk patungan apa saja">
+    <Section id="untuk-siapa" tone="canvas" title="Cocok untuk patungan apa saja" revealsItself>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {USE_CASES.map((useCase) => {
+        {USE_CASES.map((useCase, index) => {
           const Icon = USE_CASE_ICONS[useCase.icon];
           return (
-            <li key={useCase.title}>
+            <Reveal as="li" key={useCase.title} delay={STAGGER * index}>
               <Card as="div" className="h-full space-y-2 p-4">
                 <span className="flex size-10 items-center justify-center rounded-lg border-2 border-ink bg-info">
                   <Icon aria-hidden="true" className="size-5" />
@@ -275,7 +290,7 @@ function UseCases() {
                 <h3 className="text-sm font-extrabold">{useCase.title}</h3>
                 <p className="text-sm leading-relaxed text-ink/75">{useCase.body}</p>
               </Card>
-            </li>
+            </Reveal>
           );
         })}
       </ul>
@@ -287,15 +302,15 @@ function ClosingCta({ signedIn }: { signedIn: boolean }) {
   return (
     <section aria-labelledby="ajakan-judul" className="border-t-2 border-ink bg-ink text-canvas">
       <div className={cn(container, "flex flex-col gap-5 py-10 md:flex-row md:items-center md:justify-between md:py-12")}>
-        <div className="max-w-xl space-y-1.5">
+        <Reveal className="max-w-xl space-y-1.5">
           <h2 id="ajakan-judul" className="text-2xl font-extrabold tracking-[-0.02em]">
             Tagihan berikutnya, cukup foto strukmu.
           </h2>
           <p className="text-sm leading-relaxed text-canvas/80">
             Gratis, tanpa potongan admin. Teman yang kamu tagih tidak perlu daftar.
           </p>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
+        </Reveal>
+        <Reveal delay={STAGGER} className="flex flex-col gap-3 sm:flex-row">
           <Link href={SCAN_PATH} className={buttonClasses({ variant: "primary" })}>
             {signedIn ? "Scan struk baru" : "Mulai gratis"} <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
@@ -308,7 +323,7 @@ function ClosingCta({ signedIn }: { signedIn: boolean }) {
               Sudah punya akun? Masuk
             </Link>
           )}
-        </div>
+        </Reveal>
       </div>
     </section>
   );
