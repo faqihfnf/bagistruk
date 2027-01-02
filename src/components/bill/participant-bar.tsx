@@ -7,15 +7,17 @@ import type { DraftParticipant } from "@/lib/bill-draft";
 
 interface ParticipantBarProps {
   participants: DraftParticipant[];
-  onAdd: (name: string) => void;
+  onAdd: (name: string, isHost: boolean) => void;
   onRemove: (id: string) => void;
 }
 
 /** Who joins the bill. Choosing what each person ate happens per menu, in the assign sheet. */
 export function ParticipantBar({ participants, onAdd, onRemove }: ParticipantBarProps) {
   const [name, setName] = useState("");
+  const [isMe, setIsMe] = useState(false);
   const inputId = useId();
   const headingId = useId();
+  const host = participants.find((p) => p.isHost) ?? null;
 
   return (
     <section aria-labelledby={headingId} className="space-y-2">
@@ -36,7 +38,14 @@ export function ParticipantBar({ participants, onAdd, onRemove }: ParticipantBar
               className="flex items-stretch overflow-hidden rounded-lg border-2 border-ink text-ink"
               style={{ backgroundColor: p.avatarColor }}
             >
-              <span className="flex items-center pl-3 pr-1 text-sm font-extrabold">{p.name}</span>
+              <span className="flex items-center gap-1.5 pl-3 pr-1 text-sm font-extrabold">
+                {p.name}
+                {p.isHost && (
+                  <span className="rounded border border-ink bg-surface px-1 py-0.5 text-[10px] leading-none">
+                    KAMU
+                  </span>
+                )}
+              </span>
               <button
                 type="button"
                 aria-label={`Hapus ${p.name}`}
@@ -50,32 +59,52 @@ export function ParticipantBar({ participants, onAdd, onRemove }: ParticipantBar
         </ul>
       )}
 
+      <p className="text-xs text-ink-soft">
+        {host
+          ? `${host.name} (kamu) yang bayar: bagianmu ikut dihitung, tapi tidak ditagih. Hapus kalau kamu tidak ikut makan.`
+          : "Kalau kamu ikut makan, tambahkan namamu dan centang “Ini saya”."}
+      </p>
+
       <form
-        className="flex items-end gap-2"
+        className="space-y-2"
         onSubmit={(event) => {
           event.preventDefault();
           if (!name.trim()) return;
-          onAdd(name);
+          onAdd(name, !host && isMe);
           setName("");
+          setIsMe(false);
         }}
       >
-        <div className="flex-1 space-y-1">
-          <label htmlFor={inputId} className="block text-xs font-bold">
-            Tambah nama teman
-          </label>
-          <input
-            id={inputId}
-            value={name}
-            maxLength={80}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Misal: Rina"
-            autoComplete="off"
-            className={inputClasses}
-          />
+        <div className="flex items-end gap-2">
+          <div className="flex-1 space-y-1">
+            <label htmlFor={inputId} className="block text-xs font-bold">
+              Tambah nama teman
+            </label>
+            <input
+              id={inputId}
+              value={name}
+              maxLength={80}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Misal: Rina"
+              autoComplete="off"
+              className={inputClasses}
+            />
+          </div>
+          <Button type="submit" variant="success" disabled={!name.trim()}>
+            + Orang
+          </Button>
         </div>
-        <Button type="submit" variant="success" disabled={!name.trim()}>
-          + Orang
-        </Button>
+        {!host && (
+          <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm font-bold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ink">
+            <input
+              type="checkbox"
+              checked={isMe}
+              onChange={(event) => setIsMe(event.target.checked)}
+              className="size-5 accent-ink"
+            />
+            Ini saya (yang bayar)
+          </label>
+        )}
       </form>
     </section>
   );

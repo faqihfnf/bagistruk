@@ -15,6 +15,13 @@
       "when": 1798147107136,
       "tag": "0001_v2_auth_dashboard",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798852214001,
+      "tag": "0002_participant_host",
+      "breakpoints": true
     }
   ]
 }

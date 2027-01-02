@@ -5,6 +5,7 @@ import {
   draftFromParsedReceipt,
   draftReducer,
   emptyDraft,
+  hostOf,
   publishProblems,
   reviewProblems,
   summarizeDraft,
@@ -51,8 +52,8 @@ describe("draftFromParsedReceipt", () => {
 describe("draftReducer", () => {
   it("loads a scan while keeping the title typed during scanning", () => {
     const typed = draftReducer(emptyDraft(), { type: "setField", field: "title", value: "Ultah Rina" });
-    const scanned = draftReducer(typed, { type: "loadScan", receipt: gofood, receiptImageKey: "k" });
-    const manual = draftReducer(typed, { type: "loadScan", receipt: null, receiptImageKey: null });
+    const scanned = draftReducer(typed, { type: "loadScan", receipt: gofood, receiptImageKey: "k", host: null });
+    const manual = draftReducer(typed, { type: "loadScan", receipt: null, receiptImageKey: null, host: null });
 
     expect(scanned.title).toBe("Ultah Rina");
     expect(scanned.receiptImageKey).toBe("k");
@@ -75,7 +76,7 @@ describe("draftReducer", () => {
       { type: "removeItem", id: ayam.id }
     );
 
-    expect(draft.participants).toEqual([{ id: "dimas", name: "Dimas", avatarColor: AVATAR_COLORS[1] }]);
+    expect(draft.participants).toEqual([{ id: "dimas", name: "Dimas", avatarColor: AVATAR_COLORS[1], isHost: false }]);
     expect(draft.assignments).toEqual({ [esTeh.id]: ["dimas"] });
   });
 
@@ -132,6 +133,38 @@ describe("setItemAssignees", () => {
 
     expect(draft.assignments[ayam.id]).toEqual(["a", "b"]);
     expect(apply(draft, { type: "setItemAssignees", itemId: ayam.id, participantIds: [] }).assignments[ayam.id]).toEqual([]);
+  });
+});
+
+describe("the paying host", () => {
+  const host = { id: "me", name: "Faqih" };
+
+  it("adds the account holder first, as the payer, when a receipt loads", () => {
+    const draft = draftReducer(emptyDraft(), { type: "loadScan", receipt: gofood, receiptImageKey: null, host });
+    expect(draft.participants).toEqual([{ id: "me", name: "Faqih", avatarColor: AVATAR_COLORS[0], isHost: true }]);
+    expect(hostOf(draft)?.id).toBe("me");
+  });
+
+  it("keeps a single payer when someone else is marked as me", () => {
+    const draft = apply(
+      draftReducer(emptyDraft(), { type: "loadScan", receipt: gofood, receiptImageKey: null, host }),
+      { type: "addParticipant", id: "rina", name: "Rina" },
+      { type: "addParticipant", id: "fq", name: "Faqih N", isHost: true }
+    );
+    expect(draft.participants.map((p) => [p.id, p.isHost])).toEqual([
+      ["fq", true],
+      ["me", false],
+      ["rina", false],
+    ]);
+  });
+
+  it("needs at least one friend besides the payer, and sends the flag to the API", () => {
+    const base = draftReducer(emptyDraft(), { type: "loadScan", receipt: gofood, receiptImageKey: null, host });
+    expect(publishProblems(base)).toContain("Tambahkan minimal satu teman selain kamu.");
+
+    const withFriend = apply(base, { type: "addParticipant", id: "rina", name: "Rina" });
+    expect(publishProblems(withFriend)).not.toContain("Tambahkan minimal satu teman selain kamu.");
+    expect(toCreateBillPayload(withFriend).participants.map((p) => p.isHost)).toEqual([true, false]);
   });
 });
 

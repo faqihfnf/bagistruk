@@ -75,6 +75,18 @@ describe("createBill", () => {
     expect(graph.assignments.every((a) => a.billItemId && a.participantId)).toBe(true);
   });
 
+  it("stores the host's own share as already paid", async () => {
+    const payload = validBillPayload();
+    const people = payload.participants as Array<Record<string, unknown>>;
+    people[0] = { ...people[0], isHost: true };
+    await createBill(createBillSchema.parse(payload), "user-1", now);
+
+    const stored = repo.insertBillGraph.mock.calls[0][0].participants;
+    expect(stored[0]).toMatchObject({ isHost: true, paymentStatus: "PAID", paidAt: now });
+    expect(stored[1]).toMatchObject({ isHost: false });
+    expect(stored[1].paymentStatus).toBeUndefined();
+  });
+
   it("falls back to the merchant name when the title is empty", async () => {
     const payload = { ...validBillPayload(), title: "  " };
     await createBill(createBillSchema.parse(payload), "user-1", now);
@@ -251,8 +263,8 @@ describe("deleting bills", () => {
 describe("payment status", () => {
   it("lets a friend mark themselves pending and keeps an earlier proof", async () => {
     repo.findBillAccess.mockResolvedValue(await accessFor("x"));
-    repo.findParticipant.mockResolvedValue({ id: PARTICIPANT, paymentStatus: "UNPAID", proofImageKey: "proofs/old.webp", paidAt: null });
-    repo.updateParticipantPayment.mockResolvedValue({ id: PARTICIPANT, paymentStatus: "PENDING", proofImageKey: "proofs/old.webp", paidAt: null });
+    repo.findParticipant.mockResolvedValue({ id: PARTICIPANT, isHost: false, paymentStatus: "UNPAID", proofImageKey: "proofs/old.webp", paidAt: null });
+    repo.updateParticipantPayment.mockResolvedValue({ id: PARTICIPANT, isHost: false, paymentStatus: "PENDING", proofImageKey: "proofs/old.webp", paidAt: null });
 
     const result = await claimPayment("makan-abcd2345", PARTICIPANT, null, now);
 
@@ -266,7 +278,7 @@ describe("payment status", () => {
 
   it("refuses claims on paid participants and expired bills", async () => {
     repo.findBillAccess.mockResolvedValue(await accessFor("x"));
-    repo.findParticipant.mockResolvedValue({ id: PARTICIPANT, paymentStatus: "PAID", proofImageKey: null, paidAt: now });
+    repo.findParticipant.mockResolvedValue({ id: PARTICIPANT, isHost: false, paymentStatus: "PAID", proofImageKey: null, paidAt: now });
     await expect(claimPayment("makan-abcd2345", PARTICIPANT, null, now)).rejects.toMatchObject({ status: 409 });
 
     repo.findBillAccess.mockResolvedValue(await accessFor("x", new Date("2026-01-01T00:00:00Z")));
@@ -276,7 +288,8 @@ describe("payment status", () => {
 
   it("lets the host confirm or revert, stamping paidAt only for PAID", async () => {
     repo.findBillAccess.mockResolvedValue(await accessFor("rahasia"));
-    repo.updateParticipantPayment.mockResolvedValue({ id: PARTICIPANT, paymentStatus: "PAID", proofImageKey: null, paidAt: now });
+    repo.findParticipant.mockResolvedValue({ id: PARTICIPANT, isHost: false, paymentStatus: "UNPAID", proofImageKey: null, paidAt: null });
+    repo.updateParticipantPayment.mockResolvedValue({ id: PARTICIPANT, isHost: false, paymentStatus: "PAID", proofImageKey: null, paidAt: now });
 
     const result = await setParticipantStatus("makan-abcd2345", byToken("rahasia"), PARTICIPANT, "PAID", now);
     expect(result).toEqual({ status: "PAID", paidAt: now.toISOString() });
@@ -286,5 +299,19 @@ describe("payment status", () => {
       paymentStatus: "UNPAID",
       paidAt: null,
     });
+  });
+
+  it("never lets the host's own share be claimed or re-marked", async () => {
+    repo.findBillAccess.mockResolvedValue(await accessFor("rahasia"));
+    repo.findParticipant.mockResolvedValue({ id: PARTICIPANT, isHost: true, paymentStatus: "PAID", proofImageKey: null, paidAt: now });
+
+    await expect(claimPayment("makan-abcd2345", PARTICIPANT, null, now)).rejects.toMatchObject({
+      status: 409,
+      message: expect.stringContaining("bagian Host sendiri"),
+    });
+    await expect(
+      setParticipantStatus("makan-abcd2345", byToken("rahasia"), PARTICIPANT, "UNPAID", now)
+    ).rejects.toMatchObject({ status: 409 });
+    expect(repo.updateParticipantPayment).not.toHaveBeenCalled();
   });
 });

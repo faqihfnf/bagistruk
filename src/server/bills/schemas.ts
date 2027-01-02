@@ -60,10 +60,13 @@ export const createBillSchema = z
           clientId,
           name: z.string().trim().min(1, "Nama peserta wajib diisi.").max(80),
           avatarColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+          isHost: z.boolean().default(false),
         })
       )
       .min(1, "Minimal satu peserta.")
-      .max(MAX_PARTICIPANTS),
+      .max(MAX_PARTICIPANTS)
+      .refine((people) => people.filter((p) => p.isHost).length <= 1, "Hanya satu peserta yang bisa ditandai sebagai yang bayar.")
+      .refine((people) => people.some((p) => !p.isHost), "Tambahkan minimal satu teman selain yang bayar."),
     assignments: z
       .array(
         z.object({

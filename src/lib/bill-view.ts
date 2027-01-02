@@ -34,6 +34,7 @@ export interface BillRecord {
     id: string;
     name: string;
     avatarColor: string;
+    isHost: boolean;
     paymentStatus: PaymentStatus;
     proofImageKey: string | null;
     paidAt: Date | null;
@@ -52,6 +53,8 @@ export interface ParticipantView {
   id: string;
   name: string;
   avatarColor: string;
+  /** The host's own share: shown for completeness, never billed or counted in progress. */
+  isHost: boolean;
   status: PaymentStatus;
   paidAt: string | null;
   hasProof: boolean;
@@ -83,6 +86,7 @@ export interface BillView {
   progress: BillProgress;
 }
 
+/** Friends who owe the host; the host's own share is left out. */
 export interface BillProgress {
   totalCount: number;
   paidCount: number;
@@ -93,13 +97,14 @@ export interface BillProgress {
 
 /** Shared by the server view and the Host page, which recomputes it after each status change. */
 export function computeProgress(
-  participants: ReadonlyArray<Pick<ParticipantView, "status" | "finalTotal">>
+  participants: ReadonlyArray<Pick<ParticipantView, "isHost" | "status" | "finalTotal">>
 ): BillProgress {
   let collected = 0;
   let outstanding = 0;
   let paidCount = 0;
   let pendingCount = 0;
-  for (const p of participants) {
+  const friends = participants.filter((p) => !p.isHost);
+  for (const p of friends) {
     if (p.status === "PAID") {
       paidCount += 1;
       collected += p.finalTotal;
@@ -108,7 +113,7 @@ export function computeProgress(
       if (p.status === "PENDING") pendingCount += 1;
     }
   }
-  return { totalCount: participants.length, paidCount, pendingCount, collected, outstanding };
+  return { totalCount: friends.length, paidCount, pendingCount, collected, outstanding };
 }
 
 /**
@@ -148,6 +153,7 @@ export function buildBillView(record: BillRecord, now: Date = new Date()): BillV
       id: p.id,
       name: p.name,
       avatarColor: p.avatarColor,
+      isHost: p.isHost,
       status: p.paymentStatus,
       paidAt: p.paidAt ? p.paidAt.toISOString() : null,
       hasProof: p.proofImageKey !== null,

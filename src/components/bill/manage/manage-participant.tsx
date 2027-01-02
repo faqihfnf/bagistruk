@@ -28,8 +28,6 @@ export function ManageParticipant({ participant, reminderUrl, onSetStatus, onSho
     setSaving(null);
   };
 
-  const { status } = participant;
-
   return (
     <Card as="article" className="space-y-3 p-3">
       <div className="flex items-start justify-between gap-3">
@@ -40,9 +38,38 @@ export function ManageParticipant({ participant, reminderUrl, onSetStatus, onSho
             <Money value={participant.finalTotal} className="text-sm font-bold" />
           </div>
         </div>
-        <StatusBadge status={status} className="mt-1" />
+        <StatusBadge status={participant.status} host={participant.isHost} className="mt-1" />
       </div>
 
+      {participant.isHost ? (
+        <p className="text-xs text-ink-soft">Bagianmu sendiri. Ikut dihitung supaya total pas, tapi tidak ditagih.</p>
+      ) : (
+        <ParticipantActions
+          participant={participant}
+          reminderUrl={reminderUrl}
+          saving={saving}
+          error={error}
+          onChange={(next) => void change(next)}
+          onShowProof={onShowProof}
+        />
+      )}
+    </Card>
+  );
+}
+
+interface ParticipantActionsProps {
+  participant: ParticipantView;
+  reminderUrl: string;
+  saving: PaymentStatus | null;
+  error: string | null;
+  onChange: (status: PaymentStatus) => void;
+  onShowProof: () => void;
+}
+
+function ParticipantActions({ participant, reminderUrl, saving, error, onChange, onShowProof }: ParticipantActionsProps) {
+  const { status } = participant;
+  return (
+    <>
       {status === "PENDING" && (
         <p className="text-xs leading-relaxed">
           Sudah menandai bayar{participant.hasProof ? " dan melampirkan bukti" : " tanpa bukti"}. Cek mutasi
@@ -70,7 +97,7 @@ export function ManageParticipant({ participant, reminderUrl, onSetStatus, onSho
             variant="success"
             loading={saving === "PAID"}
             disabled={saving !== null}
-            onClick={() => void change("PAID")}
+            onClick={() => onChange("PAID")}
           >
             Tandai Lunas
           </Button>
@@ -81,7 +108,7 @@ export function ManageParticipant({ participant, reminderUrl, onSetStatus, onSho
             variant="muted"
             loading={saving === "UNPAID"}
             disabled={saving !== null}
-            onClick={() => void change("UNPAID")}
+            onClick={() => onChange("UNPAID")}
           >
             Belum masuk
           </Button>
@@ -92,7 +119,7 @@ export function ManageParticipant({ participant, reminderUrl, onSetStatus, onSho
             variant="muted"
             loading={saving === "UNPAID"}
             disabled={saving !== null}
-            onClick={() => void change("UNPAID")}
+            onClick={() => onChange("UNPAID")}
           >
             Batalkan lunas
           </Button>
@@ -108,6 +135,6 @@ export function ManageParticipant({ participant, reminderUrl, onSetStatus, onSho
           </a>
         )}
       </div>
-    </Card>
+    </>
   );
 }

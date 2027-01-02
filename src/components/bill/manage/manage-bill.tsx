@@ -143,7 +143,7 @@ export function ManageBill({ slug }: { slug: string }) {
   const publicUrl = `${origin}/b/${slug}`;
   const groupSummary = buildGroupSummary({
     title: bill.title,
-    total: bill.progress.collected + bill.progress.outstanding,
+    total: bill.totals.computed,
     participants: bill.participants,
     link: publicUrl,
   });

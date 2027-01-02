@@ -54,6 +54,9 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const participantNotFound = () =>
   new HttpError(404, "NOT_FOUND", "Nama peserta tidak ditemukan di tagihan ini.");
 
+const hostShare = () =>
+  new HttpError(409, "CONFLICT", "Ini bagian Host sendiri, jadi tidak perlu dibayar atau dikonfirmasi.");
+
 const notFound = () =>
   new HttpError(404, "NOT_FOUND", "Tagihan tidak ditemukan. Cek lagi link dari Host.");
 
@@ -93,6 +96,7 @@ export async function createBill(
     billId,
     name: p.name,
     avatarColor: p.avatarColor.toUpperCase(),
+    isHost: p.isHost,
     sortOrder: index,
   }));
 
@@ -126,9 +130,11 @@ export async function createBill(
     },
     items,
     adjustments,
+    // The host paid the whole receipt, so their own share is settled from the start.
     participants: people.map((p, index) => ({
       ...p,
       calculatedTotal: split.participants[index].finalTotal,
+      ...(p.isHost ? { paymentStatus: "PAID" as const, paidAt: now } : {}),
     })),
     assignments,
   });
@@ -244,6 +250,7 @@ export async function claimPayment(
 
   const participant = await findParticipant(access.id, participantId);
   if (!participant) throw participantNotFound();
+  if (participant.isHost) throw hostShare();
   if (participant.paymentStatus === "PAID") {
     throw new HttpError(409, "CONFLICT", "Pembayaranmu sudah dikonfirmasi lunas oleh Host.");
   }
@@ -266,6 +273,9 @@ export async function setParticipantStatus(
 ): Promise<{ status: PaymentStatus; paidAt: string | null }> {
   const { access } = await requireHost(slug, auth);
   if (!UUID_PATTERN.test(participantId)) throw participantNotFound();
+  const participant = await findParticipant(access.id, participantId);
+  if (!participant) throw participantNotFound();
+  if (participant.isHost) throw hostShare();
   const updated = await updateParticipantPayment(access.id, participantId, {
     paymentStatus: status,
     paidAt: status === "PAID" ? now : null,

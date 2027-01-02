@@ -4,6 +4,7 @@ import { use, useCallback, useState } from "react";
 import { browser } from "react-dom";
 import { useBillDraft, type HostStep } from "@/hooks/use-bill-draft";
 import { useReceiptScan, type ReceiptPreview, type ScanResult } from "@/hooks/use-receipt-scan";
+import { createDraftId } from "@/lib/bill-draft";
 import { managePath, rememberHostToken } from "@/lib/client/host-tokens";
 import { isPaymentEmpty, paymentPatchFor, type ScanSetup } from "@/lib/saved-presets";
 import { AssignStep } from "./assign-step";
@@ -15,9 +16,11 @@ interface HostFlowProps {
   /** Saved presets and scan quota, or null when they could not be loaded (see setupError). */
   setup: ScanSetup | null;
   setupError: string | null;
+  /** The account's first name, added as the paying participant; null when the account has no name. */
+  hostName: string | null;
 }
 
-export function HostFlow({ setup, setupError }: HostFlowProps) {
+export function HostFlow({ setup, setupError, hostName }: HostFlowProps) {
   use(browser("Draf tagihan Host disimpan di sessionStorage browser."));
 
   const { draft, dispatch, step, setStep, reset, clearStored } = useBillDraft();
@@ -34,15 +37,17 @@ export function HostFlow({ setup, setupError }: HostFlowProps) {
     [setStep]
   );
 
+  const host = useCallback(() => (hostName ? { id: createDraftId(), name: hostName } : null), [hostName]);
+
   const handleScanDone = useCallback(
     (result: ScanResult) => {
-      dispatch({ type: "loadScan", receipt: result.receipt, receiptImageKey: result.imageKey });
+      dispatch({ type: "loadScan", receipt: result.receipt, receiptImageKey: result.imageKey, host: host() });
       if (result.receipt) setScansUsed((used) => used + 1);
       setPreview(result.preview);
       setUploadWarning(result.uploadError);
       goTo("review");
     },
-    [dispatch, goTo]
+    [dispatch, goTo, host]
   );
 
   const scan = useReceiptScan(handleScanDone);
@@ -78,7 +83,7 @@ export function HostFlow({ setup, setupError }: HostFlowProps) {
           scan={scan}
           quota={quota}
           onManual={() => {
-            dispatch({ type: "loadScan", receipt: null, receiptImageKey: null });
+            dispatch({ type: "loadScan", receipt: null, receiptImageKey: null, host: host() });
             goTo("review");
           }}
         />
