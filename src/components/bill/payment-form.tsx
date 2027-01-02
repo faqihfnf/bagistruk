@@ -7,11 +7,11 @@ import { Card } from "@/components/ui/card";
 import { ComboboxField } from "@/components/ui/combobox";
 import { TextField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
-import { Spinner } from "@/components/ui/spinner";
 import type { DraftAction, DraftPayment } from "@/lib/bill-draft";
 import { errorMessage } from "@/lib/client/api";
 import { uploadImage } from "@/lib/client/endpoints";
 import { AccountNumberField } from "./account-number-field";
+import { QrisSkeleton } from "./qris-skeleton";
 import { compressImageWidthOnly } from "@/lib/client/image-compression";
 import { decodeQrisImage } from "@/lib/client/qris-decode";
 import {
@@ -118,9 +118,7 @@ function QrisUploader({ payment, dispatch }: { payment: DraftPayment; dispatch: 
       />
 
       {activity.phase === "processing" && (
-        <p className="flex items-center gap-2 text-sm font-semibold" aria-live="polite">
-          <Spinner /> Membaca kode QRIS dan menyimpan gambar...
-        </p>
+        <QrisSkeleton label="Membaca kode QRIS dan menyimpan gambar..." />
       )}
 
       {activity.phase === "idle" && !hasQris && (

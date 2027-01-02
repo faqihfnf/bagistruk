@@ -4,10 +4,10 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { AccountNumberField } from "@/components/bill/account-number-field";
+import { QrisSkeleton } from "@/components/bill/qris-skeleton";
 import { ComboboxField } from "@/components/ui/combobox";
 import { SegmentedControl, TextField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
-import { Spinner } from "@/components/ui/spinner";
 import { errorMessage } from "@/lib/client/api";
 import { savePaymentMethod, type NewPaymentMethod } from "@/lib/client/endpoints";
 import { decodeQrisImage } from "@/lib/client/qris-decode";
@@ -124,9 +124,7 @@ export function PaymentMethodForm({ isFirst, onSaved, onCancel }: PaymentMethodF
               }}
             />
             {qris.phase === "reading" ? (
-              <p className="flex items-center gap-2 text-sm font-semibold" aria-live="polite">
-                <Spinner /> Membaca kode QRIS...
-              </p>
+              <QrisSkeleton label="Membaca kode QRIS..." />
             ) : (
               <Button size="sm" block onClick={() => fileInput.current?.click()}>
                 {qris.phase === "ready" ? "Ganti gambar QRIS" : "Pilih screenshot QRIS"}
