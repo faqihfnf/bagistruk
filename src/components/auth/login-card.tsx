@@ -114,10 +114,22 @@ export function LoginCard({ next, methods, initialError }: LoginCardProps) {
               ) : (
                 <>
                   Cek kotak masuk <strong>{sentTo}</strong>, lalu buka link di email itu. Link berlaku 10
-                  menit. Tidak ada di kotak masuk? Cek folder spam.
+                  menit.
                 </>
               )}
             </p>
+            {methods.email === "smtp" && (
+              <p className="leading-relaxed">
+                <strong>Tidak ada di kotak masuk?</strong> Cek folder Spam
+                {methods.emailSender ? (
+                  <>
+                    , atau cari email dari <strong className="wrap-anywhere">{methods.emailSender}</strong>.
+                  </>
+                ) : (
+                  "."
+                )}
+              </p>
+            )}
             <button
               type="button"
               className="min-h-11 text-sm font-extrabold underline"
