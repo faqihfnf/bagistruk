@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/components/ui/cn";
 import { CONTACT_EMAIL } from "@/components/legal/content";
 import { LegalLinks } from "@/components/legal/legal-links";
+import { AUTHOR_URL } from "@/lib/site";
 import { FAQ, FEATURES, HOW_IT_WORKS, USE_CASES } from "./content";
 import { demoFriendView } from "./demo-bill";
 import { FriendPreview } from "./friend-preview";
@@ -341,6 +342,13 @@ function LandingFooter() {
         <div className="space-y-1">
           <Brand className="text-base text-ink" />
           <p>Bagi tagihan makan bareng tanpa hitung manual.</p>
+          {/* The link keeps a 44px touch target; pull the line up so it sits close to the tagline. */}
+          <p className="-mt-2.5">
+            Dibuat oleh{" "}
+            <a href={AUTHOR_URL} className="inline-flex min-h-11 items-center font-extrabold text-ink underline decoration-2 underline-offset-2 hover:decoration-cta">
+              Faqih Nur Fahmi
+            </a>
+          </p>
         </div>
         <nav aria-label="Informasi" className="flex flex-wrap items-center justify-center gap-x-5 text-ink">
           <LegalLinks className="text-xs" />
