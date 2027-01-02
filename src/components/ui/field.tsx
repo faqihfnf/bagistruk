@@ -7,7 +7,7 @@ import { cn } from "./cn";
 export const inputClasses =
   "min-h-11 w-full rounded-lg border-2 border-ink bg-surface px-3 py-2 text-sm font-semibold text-ink placeholder:text-ink-soft/70 focus:bg-canvas disabled:bg-muted";
 
-interface FieldShellProps {
+export interface FieldShellProps {
   id: string;
   label: ReactNode;
   hint?: ReactNode;
@@ -17,7 +17,7 @@ interface FieldShellProps {
   children: ReactNode;
 }
 
-function FieldShell({ id, label, hint, error, labelClassName, className, children }: FieldShellProps) {
+export function FieldShell({ id, label, hint, error, labelClassName, className, children }: FieldShellProps) {
   return (
     <div className={cn("space-y-1", className)}>
       <label htmlFor={id} className={cn("block text-xs font-bold text-ink", labelClassName)}>
