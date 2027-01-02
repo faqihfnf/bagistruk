@@ -10,8 +10,8 @@ export const DEMO_MERCHANT = "Contoh: pesanan GoFood";
 
 const PEOPLE = [
   { id: "kamu", name: "Kamu", avatarColor: AVATAR_COLORS[0], isHost: true },
-  { id: "rina", name: "Rina", avatarColor: AVATAR_COLORS[1], isHost: false },
-  { id: "budi", name: "Budi", avatarColor: AVATAR_COLORS[2], isHost: false },
+  { id: "rika", name: "Rika", avatarColor: AVATAR_COLORS[1], isHost: false },
+  { id: "maryam", name: "Maryam", avatarColor: AVATAR_COLORS[2], isHost: false },
 ];
 
 const ITEMS = [
@@ -29,9 +29,9 @@ const ADJUSTMENTS = [
 /** Who ordered what in the example; the shared drink shows the ÷3 split. */
 const ASSIGNMENTS: Record<string, string[]> = {
   ayam: ["kamu"],
-  nasgor: ["rina"],
-  mie: ["budi"],
-  esteh: ["kamu", "rina", "budi"],
+  nasgor: ["rika"],
+  mie: ["maryam"],
+  esteh: ["kamu", "rika", "maryam"],
 };
 
 export function demoDraft(): BillDraft {

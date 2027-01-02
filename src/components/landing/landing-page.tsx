@@ -109,12 +109,9 @@ function Hero() {
     <section className={cn(container, "py-8 md:py-14")}>
       <div className="grid items-center gap-8 md:grid-cols-12">
         <div className="space-y-5 md:col-span-7">
-          <h1 className="text-[34px] font-extrabold leading-[1.15] tracking-[-0.02em] sm:text-5xl sm:leading-[1.1]">
-            Foto{" "}
-            <span className="inline-block -rotate-2 rounded-xl border-2 border-ink bg-cta px-2.5 text-on-accent shadow-hard">
-              struk
-            </span>
-            , tagihan langsung terbagi per menu.
+          <h1 className="text-[34px] font-extrabold leading-[1.4] tracking-[-0.02em] sm:text-5xl sm:leading-[1.3]">
+            Foto <HeroMark tilt="left">struk</HeroMark>, bagi <HeroMark tilt="right">pesanan</HeroMark>, kirim{" "}
+            <HeroMark tilt="left">link tagihan</HeroMark>.
           </h1>
           <p className="text-base font-medium leading-relaxed text-ink/80">
             AI membaca daftar menu dari struk restoran atau pesanan online, dan mengabaikan harga coret. Pajak, ongkir,
@@ -137,6 +134,20 @@ function Hero() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** A highlighted word in the hero headline, tilted like a sticker stuck on the sentence. */
+function HeroMark({ tilt, children }: { tilt: "left" | "right"; children: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-block whitespace-nowrap rounded-xl border-2 border-ink bg-cta px-2 text-on-accent shadow-hard",
+        tilt === "left" ? "-rotate-2" : "rotate-1"
+      )}
+    >
+      {children}
+    </span>
   );
 }
 
@@ -242,7 +253,7 @@ function FriendSide() {
 function Reminders() {
   return (
     <Section id="pengingat" tone="canvas" title="Mengingatkan tanpa canggung">
-      <ReminderPreview amount={demoFriendView("rina").participant.finalTotal} />
+      <ReminderPreview amount={demoFriendView("rika").participant.finalTotal} />
     </Section>
   );
 }

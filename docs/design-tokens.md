@@ -33,9 +33,10 @@ Metafora **struk digital modern** dipadukan dengan **Soft Neobrutalism**: batas 
 * **Card Subtle / Chip:** `border-2 border-neutral-900 rounded-lg shadow-[2px_2px_0px_0px_#171717]`
 * **Button Interactive:**
   ```text
-  border-2 border-neutral-900 rounded-xl shadow-[3px_3px_0px_0px_#171717]
-  transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none
+  border-2 border-ink rounded-xl shadow-hard transition-[translate,box-shadow] duration-100
+  hover:translate-x-[3px] hover:translate-y-[3px] hover:shadow-none   (juga saat active)
   ```
+  Tombol berbayangan "tenggelam" ke bayangannya saat di-hover atau ditekan, seperti diklik. Hover Tailwind v4 hanya aktif di perangkat bermouse, jadi tidak nyangkut di HP. Tombol nonaktif tidak bergerak (`not-disabled:not-aria-disabled:`, berlaku untuk `<button>` maupun `<a>`). Pakai `buttonClasses()` dari `components/ui/button.tsx`, jangan menulis ulang kelasnya.
 * **Active State:** Menu, tab, segmen, dan langkah aktif memakai latar `bg-active` (biru) dengan teks dan garis `ink`, plus bayangan `shadow-hard-sm` kalau elemennya berbingkai. Jangan memakai latar hitam untuk status aktif; hitam hanya untuk teks, garis, dan bayangan.
 
 ## 5. Tipografi
