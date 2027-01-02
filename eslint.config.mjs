@@ -22,6 +22,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "cloudflare-env.d.ts",
     "docs/reference/**",
+    "e2e/node_modules/**",
+    "e2e/.tmp/**",
   ]),
 ]);
 
