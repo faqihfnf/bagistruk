@@ -1,52 +1,91 @@
 "use client";
 
+import { Link2, RotateCcw } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { StatusBadge } from "@/components/bill/status-badge";
-import { Card } from "@/components/ui/card";
 import { cn } from "@/components/ui/cn";
 import { Money } from "@/components/ui/money";
+import { AVATAR_COLORS } from "@/lib/bill-draft";
 import type { PaymentStatus } from "@/lib/bill-view";
+import { calculateSplit } from "@/lib/split-calculator";
+
+/*
+ * The hero receipt acts out the headline once on load: the receipt prints, a scan line reads it,
+ * each dish gets the people who ordered it, the shares and the bill link appear, then the friends'
+ * statuses move as they pay. Times are ms after the story starts; it settles in about 7 seconds.
+ * Under prefers-reduced-motion the finished receipt shows at once.
+ */
+const PRINT_MS = 900;
+const SCAN_AT = PRINT_MS;
+const ROWS_AT = SCAN_AT + 150;
+const ROW_STEP = 200;
+const SPLIT_AT = 2500;
+const SPLIT_STEP = 220;
+const PEOPLE_AT = 3600;
+const PEOPLE_STEP = 160;
+const LINK_AT = 4400;
 
 interface SamplePerson {
+  id: string;
   name: string;
-  status: PaymentStatus;
-  /** Shown until the intro reaches the friends, then `status` takes over. */
-  startsAs?: PaymentStatus;
+  color: string;
+  host?: boolean;
+  /** Status changes after the link goes out, as if each friend just paid: [ms, status]. */
+  timeline: [number, PaymentStatus][];
 }
 
 const PEOPLE: SamplePerson[] = [
-  { name: "Faqih", status: "PAID" },
-  // Turns "menunggu" after the intro, as if Rika just sent the transfer.
-  { name: "Rika", status: "PENDING", startsAs: "UNPAID" },
-  { name: "Maryam", status: "UNPAID" },
+  { id: "faqih", name: "Faqih", color: AVATAR_COLORS[0], host: true, timeline: [[0, "PAID"]] },
+  {
+    id: "rika",
+    name: "Rika",
+    color: AVATAR_COLORS[1],
+    timeline: [
+      [0, "UNPAID"],
+      [5200, "PENDING"],
+      [6400, "PAID"],
+    ],
+  },
+  {
+    id: "maryam",
+    name: "Maryam",
+    color: AVATAR_COLORS[2],
+    timeline: [
+      [0, "UNPAID"],
+      [6900, "PENDING"],
+    ],
+  },
 ];
 
-/** Illustration only. The total is derived from the lines below so the example always adds up. */
+/** Illustration data. The total and each person's share come from the split calculator below. */
 const SAMPLE = {
   merchant: "Ayam Bakar Mas Mono",
+  meta: "Meja 7 · 19.42",
+  link: "bagistruk.my.id/b/mas-mono",
   items: [
-    { name: "Sate Taichan Dada (10 tusuk)", price: 36_000, struckPrice: 42_000, sharedBy: null },
-    { name: "Nasi Bakar Cakalang", price: 28_000, struckPrice: null, sharedBy: null },
-    { name: "Sate Kulit", price: 54_000, struckPrice: null, sharedBy: 4 },
+    { id: "taichan", qty: 1, name: "Sate Taichan Dada", lineTotal: 36_000, struck: 42_000, by: ["faqih"] },
+    { id: "cakalang", qty: 1, name: "Nasi Bakar Cakalang", lineTotal: 28_000, struck: null, by: ["rika"] },
+    { id: "madu", qty: 1, name: "Ayam Bakar Madu", lineTotal: 32_000, struck: null, by: ["maryam"] },
+    { id: "kulit", qty: 3, name: "Sate Kulit", lineTotal: 54_000, struck: null, by: ["faqih", "rika", "maryam"] },
   ],
-  fee: { label: "Ongkir dan layanan", amount: 20_500 },
-  discount: { label: "Voucher", amount: 25_000 },
+  fee: { id: "ongkir", label: "Ongkir dan layanan", amount: 20_500 },
+  discount: { id: "voucher", label: "Voucher", amount: 25_000 },
 };
 
-const total =
-  SAMPLE.items.reduce((sum, item) => sum + item.price, 0) + SAMPLE.fee.amount - SAMPLE.discount.amount;
+const SPLIT = calculateSplit(
+  SAMPLE.items.map(({ id, name, lineTotal }) => ({ id, name, lineTotal })),
+  [
+    { ...SAMPLE.fee, type: "FEE", allocation: "PROPORTIONAL" },
+    { ...SAMPLE.discount, type: "DISCOUNT", allocation: "PROPORTIONAL" },
+  ],
+  PEOPLE.map(({ id, name }) => ({ id, name })),
+  SAMPLE.items.flatMap((item) => item.by.map((participantId) => ({ billItemId: item.id, participantId })))
+);
 
-/*
- * The intro plays once on load, top to bottom like the scan it shows: a scan line sweeps the card,
- * each line appears as it passes, then the total and the friends. Times are ms after load. It ends
- * in under five seconds, and under prefers-reduced-motion the finished card shows at once.
- */
-const SCAN_START = 150;
-const ITEMS_START = 450;
-const ITEM_STEP = 200;
-const STATUS_CHANGE_AT = 2800;
+const shareOf = (id: string) => SPLIT.participants.find((p) => p.participantId === id)?.finalTotal ?? 0;
+const personById = (id: string) => PEOPLE.find((person) => person.id === id);
 
-/** Wraps children in an entrance animation that starts `delay` ms after load. */
+/** Wraps children in an entrance animation that starts `delay` ms into the story. */
 function Enter({
   kind = "rise",
   delay,
@@ -54,139 +93,252 @@ function Enter({
   className,
   children,
 }: {
-  kind?: "rise" | "pop";
+  kind?: "rise" | "pop" | "scan-hit";
   delay: number;
-  as?: "span" | "div" | "li";
+  as?: "span" | "div" | "li" | "p";
   className?: string;
   children: ReactNode;
 }) {
   const style: CSSProperties = { animationDelay: `${delay}ms` };
+  const animation = { rise: "animate-rise", pop: "animate-pop", "scan-hit": "animate-scan-hit" }[kind];
   return (
-    <Tag
-      style={style}
-      className={cn(kind === "rise" ? "animate-rise" : "animate-pop", "motion-reduce:animate-none", className)}
-    >
+    <Tag style={style} className={cn(animation, "motion-reduce:animate-none", className)}>
       {children}
     </Tag>
   );
 }
 
-/** Rika's status: the starting one until the intro reaches the friends, then the final one. */
-function useStatuses() {
-  const [arrived, setArrived] = useState(false);
+/** How far the story has got, in ms, moving only at the moments a status changes. */
+function useStoryClock(): number {
+  const [now, setNow] = useState(0);
   useEffect(() => {
-    const timer = setTimeout(() => setArrived(true), STATUS_CHANGE_AT);
-    return () => clearTimeout(timer);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // Reduced motion: no timers, the finished state at once.
+      const frame = requestAnimationFrame(() => setNow(Number.POSITIVE_INFINITY));
+      return () => cancelAnimationFrame(frame);
+    }
+    const moments = [...new Set(PEOPLE.flatMap((person) => person.timeline.map(([at]) => at)))].filter((at) => at > 0);
+    const timers = moments.map((at) => setTimeout(() => setNow(at), at));
+    return () => timers.forEach(clearTimeout);
   }, []);
-  return (person: SamplePerson): PaymentStatus => (arrived ? person.status : (person.startsAs ?? person.status));
+  return now;
 }
 
-export function ReceiptIllustration() {
-  const statusOf = useStatuses();
-  const feesAt = ITEMS_START + SAMPLE.items.length * ITEM_STEP;
-  const peopleAt = feesAt + 500;
+function statusAt(person: SamplePerson, now: number): PaymentStatus {
+  return person.timeline.filter(([at]) => at <= now).at(-1)?.[1] ?? person.timeline[0][1];
+}
+
+function Initial({ person }: { person: SamplePerson }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-5 shrink-0 items-center justify-center rounded border border-ink text-[10px] font-extrabold text-on-accent"
+      style={{ backgroundColor: person.color }}
+    >
+      {person.name.charAt(0)}
+    </span>
+  );
+}
+
+/** Saw-tooth torn edge at the foot of the receipt, in the paper and ink colours. */
+function TornEdge() {
+  const teeth = 16;
+  const step = 100 / teeth;
+  const zigzag = Array.from({ length: teeth }, (_, i) => `${(i + 0.5) * step},9 ${(i + 1) * step},1`).join(" ");
+  return (
+    <svg aria-hidden="true" viewBox="0 0 100 10" preserveAspectRatio="none" className="-mt-px block h-2.5 w-full">
+      <polygon points={`0,0 0,1 ${zigzag} 100,0`} className="fill-surface" />
+      <polyline
+        points={`0,1 ${zigzag}`}
+        vectorEffect="non-scaling-stroke"
+        className="fill-none stroke-ink"
+        strokeWidth={2}
+      />
+    </svg>
+  );
+}
+
+function Receipt() {
+  const now = useStoryClock();
 
   return (
-    <Card as="figure" className="relative overflow-hidden p-4" aria-label="Contoh hasil pembacaan struk">
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-10 animate-scan-once motion-reduce:hidden"
-        style={{ animationDelay: `${SCAN_START}ms` }}
+    <figure
+      aria-label="Contoh: struk difoto, dibagi per pesanan, lalu link tagihan dikirim ke teman"
+      className="relative mx-auto w-full max-w-[340px] drop-shadow-[3px_3px_0_var(--color-ink)] md:mr-0"
+    >
+      <Enter
+        kind="pop"
+        delay={PRINT_MS - 200}
+        className="absolute -left-2 -top-3 z-20 inline-block -rotate-3 rounded-md border-2 border-ink bg-paid px-2 py-0.5 text-[11px] font-extrabold"
       >
-        <span className="block h-10 -translate-y-full bg-cta/15" />
-        <span className="block h-1 -translate-y-10 border-y border-ink bg-cta" />
-      </span>
+        Contoh hasil scan
+      </Enter>
 
-      <div className="flex items-start justify-between gap-3 border-b-2 border-dashed border-ink/25 pb-3">
-        <div className="space-y-1">
-          <Enter
-            delay={SCAN_START}
-            className="inline-block rounded border border-ink bg-paid px-1.5 py-0.5 text-[10px] font-extrabold"
+      <div className="animate-print motion-reduce:animate-none">
+        <div className="relative overflow-hidden rounded-t-xl border-x-2 border-t-2 border-ink bg-surface px-4 pb-4 pt-6">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 animate-scan-once motion-reduce:hidden"
+            style={{ animationDelay: `${SCAN_AT}ms` }}
           >
-            Contoh hasil scan
-          </Enter>
-          <Enter as="div" delay={SCAN_START + 100} className="text-sm font-extrabold">
-            {SAMPLE.merchant}
-          </Enter>
-        </div>
-        <div className="text-right">
-          <p className="text-[10px] font-bold text-ink-soft">TOTAL</p>
-          <Enter kind="pop" delay={peopleAt - 100} className="inline-block">
-            <Money value={total} className="text-sm font-extrabold" />
-          </Enter>
-        </div>
-      </div>
+            <span className="block h-10 -translate-y-full bg-cta/15" />
+            <span className="block h-1 -translate-y-10 border-y border-ink bg-cta" />
+          </span>
 
-      <ul className="space-y-2.5 py-3 text-xs">
-        {SAMPLE.items.map((item, index) => {
-          const at = ITEMS_START + index * ITEM_STEP;
-          return (
-            <Enter as="li" key={item.name} delay={at} className="flex items-start justify-between gap-2">
-              <div className="min-w-0 space-y-0.5">
-                <p className="flex flex-wrap items-center gap-1.5 font-bold">
-                  {item.name}
-                  {item.sharedBy && (
-                    <Enter
-                      kind="pop"
-                      delay={at + 300}
-                      className="inline-block rounded border border-ink bg-info px-1.5 py-0.5 font-mono text-[10px] font-extrabold tabular-nums"
-                    >
-                      ÷{item.sharedBy}
-                    </Enter>
+          <header className="border-b-2 border-dashed border-ink/25 pb-3 text-center">
+            <p className="text-sm font-extrabold uppercase tracking-wide">{SAMPLE.merchant}</p>
+            <p className="font-mono text-[10px] text-ink-soft">{SAMPLE.meta}</p>
+          </header>
+
+          <ul className="space-y-2 py-3 text-xs">
+            {SAMPLE.items.map((item, index) => {
+              const readAt = ROWS_AT + index * ROW_STEP;
+              const splitAt = SPLIT_AT + index * SPLIT_STEP;
+              return (
+                <Enter as="li" kind="scan-hit" key={item.id} delay={readAt} className="-mx-1.5 rounded px-1.5 py-0.5">
+                  <div className="flex items-start justify-between gap-2 font-mono">
+                    <p className="min-w-0 font-bold">
+                      <span className="text-ink-soft">{item.qty}x </span>
+                      {item.name}
+                    </p>
+                    <Money value={item.lineTotal} className="shrink-0 font-extrabold" />
+                  </div>
+                  {item.struck && (
+                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                      <Money value={item.struck} className="text-[11px] text-ink-soft line-through" />
+                      <Enter
+                        kind="pop"
+                        delay={readAt + 250}
+                        className="inline-block rounded border border-ink bg-muted px-1.5 text-[10px] font-bold"
+                      >
+                        Harga coret diabaikan
+                      </Enter>
+                    </p>
                   )}
-                </p>
-                {item.struckPrice && (
-                  <p className="flex flex-wrap items-center gap-1.5">
-                    <Money value={item.struckPrice} className="text-[11px] text-ink-soft line-through" />
-                    <Enter
-                      kind="pop"
-                      delay={at + 300}
-                      className="inline-block rounded border border-ink bg-muted px-1.5 text-[10px] font-bold"
-                    >
-                      Harga coret diabaikan
-                    </Enter>
-                  </p>
-                )}
-              </div>
-              <Money value={item.price} className="shrink-0 font-extrabold" />
-            </Enter>
-          );
-        })}
-      </ul>
+                  <div className="mt-1 flex items-center gap-1">
+                    {item.by.map((id, i) => {
+                      const person = personById(id);
+                      return person ? (
+                        <Enter key={id} kind="pop" delay={splitAt + i * 90}>
+                          <Initial person={person} />
+                        </Enter>
+                      ) : null;
+                    })}
+                    {item.by.length > 1 && (
+                      <Enter
+                        kind="pop"
+                        delay={splitAt + item.by.length * 90}
+                        className="ml-0.5 inline-block rounded border border-ink bg-info px-1 font-mono text-[10px] font-extrabold tabular-nums"
+                      >
+                        ÷{item.by.length}
+                      </Enter>
+                    )}
+                    <span className="sr-only">{`Dipesan ${item.by.map((id) => personById(id)?.name).join(", ")}`}</span>
+                  </div>
+                </Enter>
+              );
+            })}
+          </ul>
 
-      <dl className="space-y-1 border-t-2 border-dashed border-ink/20 pt-2 text-xs">
-        <Enter as="div" delay={feesAt} className="flex justify-between gap-2 text-ink-soft">
-          <dt>{SAMPLE.fee.label} (proporsional)</dt>
-          <dd>
-            <Money value={SAMPLE.fee.amount} sign="+" className="font-bold" />
-          </dd>
-        </Enter>
-        <Enter as="div" delay={feesAt + 150} className="flex justify-between gap-2 text-success">
-          <dt>{SAMPLE.discount.label}</dt>
-          <dd>
-            <Money value={SAMPLE.discount.amount} sign="-" className="font-bold" />
-          </dd>
-        </Enter>
-      </dl>
-
-      <ul className="mt-3 flex flex-wrap gap-1.5 border-t-2 border-ink pt-3" aria-label="Status pembayaran teman">
-        {PEOPLE.map((person, index) => {
-          const status = statusOf(person);
-          return (
+          <dl className="space-y-1 border-t-2 border-dashed border-ink/25 pt-2 font-mono text-xs">
             <Enter
-              as="li"
-              kind="pop"
-              key={person.name}
-              delay={peopleAt + index * 150}
-              className="flex items-center gap-1.5 rounded-md border border-ink bg-surface px-2 py-1 text-[11px] font-extrabold"
+              as="div"
+              kind="scan-hit"
+              delay={ROWS_AT + SAMPLE.items.length * ROW_STEP}
+              className="flex justify-between gap-2 text-ink-soft"
             >
-              {person.name}
-              {/* Keyed by status so a change pops the new badge in. */}
-              <StatusBadge key={status} status={status} className="animate-pop motion-reduce:animate-none" />
+              <dt>{SAMPLE.fee.label}</dt>
+              <dd>
+                <Money value={SAMPLE.fee.amount} sign="+" className="font-bold" />
+              </dd>
             </Enter>
-          );
-        })}
-      </ul>
-    </Card>
+            <Enter
+              as="div"
+              kind="scan-hit"
+              delay={ROWS_AT + (SAMPLE.items.length + 1) * ROW_STEP}
+              className="flex justify-between gap-2 text-success"
+            >
+              <dt>{SAMPLE.discount.label}</dt>
+              <dd>
+                <Money value={SAMPLE.discount.amount} sign="-" className="font-bold" />
+              </dd>
+            </Enter>
+            <div className="flex justify-between gap-2 border-t-2 border-ink pt-1.5 text-sm font-extrabold">
+              <dt>TOTAL</dt>
+              <dd>
+                <Money value={SPLIT.computedGrandTotal} />
+              </dd>
+            </div>
+          </dl>
+
+          <p className="mt-4 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-wide text-ink-soft">
+            <span aria-hidden="true" className="h-0 flex-1 border-t-2 border-dashed border-ink/25" />
+            Bagian masing-masing
+            <span aria-hidden="true" className="h-0 flex-1 border-t-2 border-dashed border-ink/25" />
+          </p>
+
+          <ul className="mt-2 space-y-1.5" aria-label="Bagian dan status pembayaran teman">
+            {PEOPLE.map((person, index) => {
+              const status = statusAt(person, now);
+              return (
+                <Enter
+                  as="li"
+                  key={person.id}
+                  delay={PEOPLE_AT + index * PEOPLE_STEP}
+                  className="flex items-center gap-2 text-xs font-extrabold"
+                >
+                  <Initial person={person} />
+                  <span className="min-w-0 flex-1 truncate">{person.name}</span>
+                  <Money value={shareOf(person.id)} className="font-extrabold" />
+                  <span className="flex w-[78px] justify-end">
+                    {/* Keyed by status so each change pops the new badge in. */}
+                    <StatusBadge
+                      key={status}
+                      status={status}
+                      host={person.host}
+                      className="animate-pop motion-reduce:animate-none"
+                    />
+                  </span>
+                </Enter>
+              );
+            })}
+          </ul>
+
+          <Enter
+            kind="pop"
+            delay={LINK_AT}
+            as="div"
+            className="mt-3 flex items-center gap-2 rounded-lg border-2 border-ink bg-canvas px-2 py-1.5 text-[11px]"
+          >
+            <Link2 aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.5} />
+            <span className="min-w-0 flex-1 truncate font-mono">{SAMPLE.link}</span>
+            <span className="shrink-0 rounded border border-ink bg-cta px-1.5 font-extrabold text-on-accent">
+              Terkirim
+            </span>
+          </Enter>
+        </div>
+        <TornEdge />
+      </div>
+    </figure>
+  );
+}
+
+/** The animated receipt plus a replay control; remounting with a new key restarts the story. */
+export function ReceiptIllustration() {
+  const [run, setRun] = useState(0);
+  return (
+    <div className="space-y-1">
+      <Receipt key={run} />
+      <div className="flex justify-center md:justify-end motion-reduce:hidden">
+        <button
+          type="button"
+          onClick={() => setRun((n) => n + 1)}
+          className="inline-flex min-h-11 items-center gap-1.5 px-2 text-xs font-extrabold text-ink-soft hover:text-ink"
+        >
+          <RotateCcw aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
+          Putar ulang contoh
+        </button>
+      </div>
+    </div>
   );
 }
