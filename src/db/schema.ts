@@ -157,6 +157,8 @@ export const participants = pgTable(
       .references(() => bills.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 80 }).notNull(),
     avatarColor: varchar("avatar_color", { length: 16 }).notNull().default("#FDE047"),
+    /** The host who paid the bill: stored as paid, never asked to transfer, left out of progress. */
+    isHost: boolean("is_host").notNull().default(false),
     paymentStatus: paymentStatusEnum("payment_status").notNull().default("UNPAID"),
     proofImageKey: text("proof_image_key"),
     paidAt: timestamp("paid_at", { withTimezone: true }),
