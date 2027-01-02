@@ -154,7 +154,7 @@ export function SegmentedControl<T extends string>({
             key={option.value}
             className={cn(
               "relative flex min-h-11 flex-1 items-center justify-center rounded-md px-2 text-xs font-extrabold",
-              "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ink",
+              "has-focus-visible:outline-3 has-focus-visible:outline-ink",
               value === option.value ? "bg-active text-ink ring-2 ring-inset ring-ink" : "text-ink"
             )}
           >

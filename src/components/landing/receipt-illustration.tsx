@@ -110,7 +110,7 @@ function Receipt({ leaving }: { leaving: boolean }) {
     <figure
       aria-label="Contoh: struk difoto, dibagi per pesanan, lalu link tagihan dikirim ke teman"
       className={cn(
-        "relative mx-auto w-full max-w-[340px] drop-shadow-[3px_3px_0_var(--color-ink)] md:mr-0",
+        "relative mx-auto w-full max-w-85 drop-shadow-[3px_3px_0_var(--color-ink)] md:mr-0",
         leaving && "animate-receipt-out"
       )}
     >
@@ -239,7 +239,7 @@ function Receipt({ leaving }: { leaving: boolean }) {
                   <Initial person={person} />
                   <span className="min-w-0 flex-1 truncate">{person.name}</span>
                   <Money value={shareOf(person.id)} className="font-extrabold" />
-                  <span className="flex w-[78px] justify-end">
+                  <span className="flex w-19.5 justify-end">
                     {/* Keyed by status so each change pops the new badge in. */}
                     <StatusBadge
                       key={status}

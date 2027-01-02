@@ -1,4 +1,4 @@
-import { ArrowRight, Briefcase, ChevronDown, House, PartyPopper, Repeat } from "lucide-react";
+import { ArrowRight, Briefcase, ChevronDown, Coffee, House, Repeat } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/layout/brand";
@@ -29,7 +29,7 @@ const NAV_LINKS = [
   { href: "#faq", label: "FAQ" },
 ] as const;
 
-const USE_CASE_ICONS = { office: Briefcase, home: House, party: PartyPopper, repeat: Repeat } as const;
+const USE_CASE_ICONS = { office: Briefcase, home: House, coffee: Coffee, repeat: Repeat } as const;
 
 /** One landing section: a full-width band with a heading and an optional lead line. */
 function Section({
@@ -154,7 +154,7 @@ function Hero() {
 /** The two lighter stresses in the hero headline, so the "struk" sticker stays the one focal point. */
 function HeroUnderline({ children }: { children: string }) {
   return (
-    <span className="whitespace-nowrap underline decoration-cta decoration-[5px] underline-offset-[6px] [text-decoration-skip-ink:none] sm:decoration-[6px] sm:underline-offset-[8px]">
+    <span className="whitespace-nowrap underline decoration-cta decoration-[5px] underline-offset-[6px] [text-decoration-skip-ink:none] sm:decoration-[6px] sm:underline-offset-8">
       {children}
     </span>
   );

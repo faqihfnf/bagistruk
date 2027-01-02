@@ -52,8 +52,8 @@ export const USE_CASES = [
     body: "Long screenshot GoFood, GrabFood, atau ShopeeFood terbaca. Ongkir dan voucher dibagi proporsional.",
   },
   {
-    icon: "party",
-    title: "Nongkrong dan ulang tahun",
+    icon: "coffee",
+    title: "Nongkrong dan ngopi",
     body: "Camilan yang dimakan bareng cukup ditandai untuk beberapa orang, otomatis dibagi rata.",
   },
   {
