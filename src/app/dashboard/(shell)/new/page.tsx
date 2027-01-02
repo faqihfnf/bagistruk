@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthUnavailable } from "@/components/auth/auth-unavailable";
 import { HostFlow, HostFlowFallback } from "@/components/bill/host-flow";
+import { firstName } from "@/lib/initials";
 import type { ScanSetup } from "@/lib/saved-presets";
 import { loadScanSetup } from "@/server/account/service";
 import { requirePageUser } from "@/server/auth/viewer";
@@ -29,7 +30,7 @@ export default async function NewBillPage() {
   // Rendered inside the dashboard shell, which supplies the header, navigation and page column.
   return (
     <Suspense fallback={<HostFlowFallback />}>
-      <HostFlow setup={setup} setupError={setupError} />
+      <HostFlow setup={setup} setupError={setupError} hostName={firstName(access.user.name)} />
     </Suspense>
   );
 }

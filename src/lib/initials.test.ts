@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initials, shortName } from "./initials";
+import { firstName, initials, shortName } from "./initials";
 
 describe("initials", () => {
   it("takes the first letter of the first two words", () => {
@@ -18,5 +18,12 @@ describe("shortName", () => {
     expect(shortName("Budi Santoso")).toBe("Budi");
     expect(shortName("", "rina.k@example.com")).toBe("rina.k");
     expect(shortName("")).toBe("Akun");
+  });
+});
+
+describe("firstName", () => {
+  it("returns the first word, or null for an account without a name", () => {
+    expect(firstName("  Faqih Nur Fahmi ")).toBe("Faqih");
+    expect(firstName("   ")).toBeNull();
   });
 });

@@ -61,6 +61,18 @@ export interface DraftParticipant {
   id: string;
   name: string;
   avatarColor: string;
+  /** The signed-in host who paid: their share is shown but never billed. At most one per draft. */
+  isHost: boolean;
+}
+
+/** The account holder, added as the paying participant when a receipt is loaded. */
+export interface DraftHost {
+  id: string;
+  name: string;
+}
+
+export function hostOf(draft: Pick<BillDraft, "participants">): DraftParticipant | null {
+  return draft.participants.find((p) => p.isHost) ?? null;
 }
 
 export interface DraftPayment {
@@ -151,7 +163,7 @@ export function draftFromParsedReceipt(
 
 export type DraftAction =
   | { type: "replace"; draft: BillDraft }
-  | { type: "loadScan"; receipt: ParsedReceipt | null; receiptImageKey: string | null }
+  | { type: "loadScan"; receipt: ParsedReceipt | null; receiptImageKey: string | null; host: DraftHost | null }
   | { type: "setField"; field: "title" | "merchantName"; value: string }
   | { type: "setReceiptGrandTotal"; value: number }
   | { type: "setReceiptImageKey"; key: string | null }
@@ -161,7 +173,7 @@ export type DraftAction =
   | { type: "addAdjustment"; adjustmentType: DraftAdjustment["type"] }
   | { type: "updateAdjustment"; id: string; patch: Partial<Omit<DraftAdjustment, "id" | "type">> }
   | { type: "removeAdjustment"; id: string }
-  | { type: "addParticipant"; id: string; name: string }
+  | { type: "addParticipant"; id: string; name: string; isHost?: boolean }
   | { type: "removeParticipant"; id: string }
   | { type: "toggleAssignment"; itemId: string; participantId: string }
   | { type: "setItemAssignees"; itemId: string; participantIds: string[] }
@@ -174,8 +186,11 @@ export function draftReducer(draft: BillDraft, action: DraftAction): BillDraft {
       return action.draft;
     case "loadScan": {
       const base = { title: draft.title, receiptImageKey: action.receiptImageKey };
-      if (action.receipt) return draftFromParsedReceipt(action.receipt, base);
-      return { ...emptyDraft(), ...base, items: [blankItem()] };
+      const loaded = action.receipt
+        ? draftFromParsedReceipt(action.receipt, base)
+        : { ...emptyDraft(), ...base, items: [blankItem()] };
+      if (!action.host) return loaded;
+      return draftReducer(loaded, { type: "addParticipant", ...action.host, isHost: true });
     }
     case "setField":
       return { ...draft, [action.field]: action.value };
@@ -224,7 +239,11 @@ export function draftReducer(draft: BillDraft, action: DraftAction): BillDraft {
       const name = action.name.trim();
       if (!name) return draft;
       const avatarColor = AVATAR_COLORS[draft.participants.length % AVATAR_COLORS.length];
-      return { ...draft, participants: [...draft.participants, { id: action.id, name, avatarColor }] };
+      const person = { id: action.id, name, avatarColor, isHost: action.isHost === true };
+      if (!person.isHost) return { ...draft, participants: [...draft.participants, person] };
+      // The payer leads the list; anyone marked before loses the mark, so there is only one.
+      const others = draft.participants.map((p) => (p.isHost ? { ...p, isHost: false } : p));
+      return { ...draft, participants: [person, ...others] };
     }
     case "removeParticipant": {
       const assignments: Record<string, string[]> = {};
@@ -307,6 +326,7 @@ export function toCreateBillPayload(draft: BillDraft) {
       clientId: p.id,
       name: p.name,
       avatarColor: p.avatarColor,
+      isHost: p.isHost,
     })),
     assignments: draft.items.flatMap((item) =>
       (draft.assignments[item.id] ?? [])
@@ -333,6 +353,7 @@ export function unassignedItems(draft: BillDraft): DraftItem[] {
 export function publishProblems(draft: BillDraft): string[] {
   const problems = reviewProblems(draft);
   if (draft.participants.length === 0) problems.push("Tambahkan minimal satu peserta.");
+  else if (draft.participants.every((p) => p.isHost)) problems.push("Tambahkan minimal satu teman selain kamu.");
 
   const unassigned = unassignedItems(draft);
   if (unassigned.length > 0) {

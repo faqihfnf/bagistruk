@@ -21,7 +21,10 @@ function readStoredDraft(): StoredDraft | null {
     if (!parsed.draft || !Array.isArray(parsed.draft.items) || !STEPS.includes(parsed.step as HostStep)) {
       return null;
     }
-    return { step: parsed.step as HostStep, draft: { ...emptyDraft(), ...parsed.draft } };
+    const draft = { ...emptyDraft(), ...parsed.draft };
+    // Drafts saved before the payer flag existed have no isHost at all.
+    draft.participants = draft.participants.map((p) => ({ ...p, isHost: p.isHost === true }));
+    return { step: parsed.step as HostStep, draft };
   } catch (error) {
     console.warn("Draf tagihan tersimpan tidak bisa dibaca, mulai dari awal.", error);
     return null;
