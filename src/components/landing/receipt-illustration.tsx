@@ -1,7 +1,7 @@
 "use client";
 
-import { Link2, RotateCcw } from "lucide-react";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { Link2 } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { StatusBadge } from "@/components/bill/status-badge";
 import { cn } from "@/components/ui/cn";
 import { Money } from "@/components/ui/money";
@@ -12,8 +12,10 @@ import { calculateSplit } from "@/lib/split-calculator";
 /*
  * The hero receipt acts out the headline once on load: the receipt prints, a scan line reads it,
  * each dish gets the people who ordered it, the shares and the bill link appear, then the friends'
- * statuses move as they pay. Times are ms after the story starts; it settles in about 7 seconds.
- * Under prefers-reduced-motion the finished receipt shows at once.
+ * statuses move as they pay. Times are ms after the story starts; it settles in about 7 seconds,
+ * holds for a few seconds so it can be read, then the receipt lifts away and a new one prints.
+ * The loop waits while the receipt is off screen, the tab is hidden, or the pointer rests on it.
+ * Under prefers-reduced-motion the finished receipt shows at once and stays.
  */
 const PRINT_MS = 900;
 const SCAN_AT = PRINT_MS;
@@ -24,6 +26,10 @@ const SPLIT_STEP = 220;
 const PEOPLE_AT = 3600;
 const PEOPLE_STEP = 160;
 const LINK_AT = 4400;
+/** When the finished receipt lifts away: story end (about 7.3s) plus time to read it. */
+const CYCLE_MS = 10_500;
+/** Length of the lift-away, matching `--animate-receipt-out`. */
+const LEAVE_MS = 350;
 
 interface SamplePerson {
   id: string;
@@ -158,13 +164,16 @@ function TornEdge() {
   );
 }
 
-function Receipt() {
+function Receipt({ leaving }: { leaving: boolean }) {
   const now = useStoryClock();
 
   return (
     <figure
       aria-label="Contoh: struk difoto, dibagi per pesanan, lalu link tagihan dikirim ke teman"
-      className="relative mx-auto w-full max-w-[340px] drop-shadow-[3px_3px_0_var(--color-ink)] md:mr-0"
+      className={cn(
+        "relative mx-auto w-full max-w-[340px] drop-shadow-[3px_3px_0_var(--color-ink)] md:mr-0",
+        leaving && "animate-receipt-out"
+      )}
     >
       <Enter
         kind="pop"
@@ -324,22 +333,77 @@ function Receipt() {
   );
 }
 
-/** The animated receipt plus a replay control; remounting with a new key restarts the story. */
-export function ReceiptIllustration() {
+/**
+ * Counts the story runs. A new run starts once the current one has been shown for CYCLE_MS and
+ * the receipt is on screen, the tab is visible and no pointer rests on it; `leaving` covers the
+ * short lift-away before it.
+ */
+function useStoryLoop(ref: RefObject<HTMLDivElement | null>): { run: number; leaving: boolean } {
   const [run, setRun] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let onScreen = true;
+    let hovered = false;
+    let due = false;
+    let timer = 0;
+
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        due = true;
+        tryRestart();
+      }, CYCLE_MS);
+    };
+    const tryRestart = () => {
+      if (!due || !onScreen || hovered || document.hidden) return;
+      due = false;
+      setLeaving(true);
+      timer = window.setTimeout(() => {
+        setLeaving(false);
+        setRun((n) => n + 1);
+        schedule();
+      }, LEAVE_MS);
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      tryRestart();
+    });
+    const onEnter = () => {
+      hovered = true;
+    };
+    const onLeave = () => {
+      hovered = false;
+      tryRestart();
+    };
+
+    schedule();
+    observer.observe(element);
+    element.addEventListener("pointerenter", onEnter);
+    element.addEventListener("pointerleave", onLeave);
+    document.addEventListener("visibilitychange", tryRestart);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+      element.removeEventListener("pointerenter", onEnter);
+      element.removeEventListener("pointerleave", onLeave);
+      document.removeEventListener("visibilitychange", tryRestart);
+    };
+  }, [ref]);
+
+  return { run, leaving };
+}
+
+/** The receipt story, replayed for as long as the page is open; each run remounts it. */
+export function ReceiptIllustration() {
+  const ref = useRef<HTMLDivElement>(null);
+  const { run, leaving } = useStoryLoop(ref);
   return (
-    <div className="space-y-1">
-      <Receipt key={run} />
-      <div className="flex justify-center md:justify-end motion-reduce:hidden">
-        <button
-          type="button"
-          onClick={() => setRun((n) => n + 1)}
-          className="inline-flex min-h-11 items-center gap-1.5 px-2 text-xs font-extrabold text-ink-soft hover:text-ink"
-        >
-          <RotateCcw aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
-          Putar ulang contoh
-        </button>
-      </div>
+    <div ref={ref}>
+      <Receipt key={run} leaving={leaving} />
     </div>
   );
 }
