@@ -22,6 +22,16 @@
   --shadow-hard-sm: 2px 2px 0px 0px #171717;
 
   /* The scan line sweeping down the receipt while the AI reads it. */
+  /* Toasts drop in from the top edge. */
+  --animate-toast-in: toast-in 160ms ease-out;
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem);
+    }
+  }
+
   --animate-receipt-scan: receipt-scan 2.4s ease-in-out infinite;
 
   @keyframes receipt-scan {
@@ -89,12 +99,3 @@
   }
 }
 
-/*
- * Toasts sit above the dashboard's mobile tab bar instead of covering it. Unlayered on purpose:
- * it has to beat the toast's own `bottom-4` utility.
- */
-@media (width < 48rem) {
-  body:has([data-bottom-nav]) [data-toast-region] {
-    bottom: 5rem;
-  }
-}

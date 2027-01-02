@@ -286,7 +286,7 @@ function LandingFooter() {
         )}
       >
         <div className="space-y-1">
-          <Brand className="block text-base text-ink" />
+          <Brand className="text-base text-ink" />
           <p>Bagi tagihan makan bareng tanpa hitung manual.</p>
         </div>
         <nav aria-label="Informasi" className="flex flex-wrap items-center justify-center gap-x-5 text-ink">

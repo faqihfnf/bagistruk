@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleAlert } from "lucide-react";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { cn } from "./cn";
 
@@ -28,18 +29,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        data-toast-region
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-50 mx-auto w-full max-w-110 px-4"
+        className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-50 mx-auto w-full max-w-110 px-4"
       >
         {toast && (
           <p
             key={toast.id}
             className={cn(
-              "rounded-xl border-2 border-ink px-3 py-2.5 text-center text-sm font-bold shadow-hard",
-              toast.tone === "error" ? "bg-unpaid text-ink" : "bg-ink text-canvas"
+              "flex animate-toast-in items-center justify-center gap-2 rounded-xl border-2 border-ink px-3 py-2.5 text-center text-sm font-bold text-ink shadow-hard motion-reduce:animate-none",
+              toast.tone === "error" ? "bg-unpaid" : "bg-surface"
             )}
           >
-            {toast.message}
+            {toast.tone === "error" ? (
+              <CircleAlert aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.5} />
+            ) : (
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-cta" />
+            )}
+            <span>{toast.message}</span>
           </p>
         )}
       </div>

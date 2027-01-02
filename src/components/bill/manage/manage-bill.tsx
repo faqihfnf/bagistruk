@@ -23,6 +23,7 @@ import {
   type ReminderTone,
 } from "@/lib/wa-reminder";
 import { AccessForm, type AccessProblem } from "./access-form";
+import { BackToDashboard } from "./back-to-dashboard";
 import { ManageParticipant } from "./manage-participant";
 import { ManageBillSkeleton } from "../bill-skeletons";
 import { ProgressCard } from "./progress-card";
@@ -50,6 +51,7 @@ function Frame({ slug, homeHref, width = "narrow", children }: FrameProps) {
         }
       />
       <PageBody width={width} className="space-y-4">
+        <BackToDashboard />
         {children}
       </PageBody>
     </>
