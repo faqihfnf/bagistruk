@@ -46,20 +46,9 @@ export interface ScanSetup {
 }
 
 /** Common Indonesian banks and e-wallets, offered as suggestions (any name is accepted). */
-export const PAYMENT_PROVIDERS = [
-  "BCA",
-  "BRI",
-  "BNI",
-  "Mandiri",
-  "BSI",
-  "CIMB Niaga",
-  "Bank Jago",
-  "SeaBank",
-  "GoPay",
-  "OVO",
-  "DANA",
-  "ShopeePay",
-];
+export const BANK_PROVIDERS = ["BCA", "BRI", "BNI", "Mandiri", "BSI", "CIMB Niaga", "Bank Jago", "SeaBank"] as const;
+export const EWALLET_PROVIDERS = ["GoPay", "OVO", "DANA", "ShopeePay"] as const;
+export const PAYMENT_PROVIDERS = [...BANK_PROVIDERS, ...EWALLET_PROVIDERS];
 
 /** The part of the bill's payment form a saved method fills; the other half is left alone. */
 export function paymentPatchFor(method: SavedPaymentMethod): Partial<DraftPayment> {
