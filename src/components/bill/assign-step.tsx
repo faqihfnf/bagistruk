@@ -23,6 +23,7 @@ import { GroupPresets } from "./group-presets";
 import { ParticipantBar } from "./participant-bar";
 import { ParticipantTotals } from "./participant-totals";
 import { PaymentForm } from "./payment-form";
+import { PublishConfirm } from "./publish-confirm";
 
 interface AssignStepProps {
   draft: BillDraft;
@@ -37,12 +38,18 @@ interface AssignStepProps {
 export function AssignStep({ draft, dispatch, presets, presetsError, onBack, onPublished }: AssignStepProps) {
   const toast = useToast();
   const [openItemId, setOpenItemId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
 
   const summary = summarizeDraft(draft);
   const openItem = draft.items.find((item) => item.id === openItemId) ?? null;
   const problems = publishProblems(draft);
+  const friends = draft.participants.filter((p) => !p.isHost);
+  const friendIds = new Set(friends.map((p) => p.id));
+  const owed = summary.participants
+    .filter((result) => friendIds.has(result.participantId))
+    .reduce((sum, result) => sum + result.finalTotal, 0);
   const unassignedCount = unassignedItems(draft).length;
 
   const openItemSheet = (itemId: string) => {
@@ -86,6 +93,7 @@ export function AssignStep({ draft, dispatch, presets, presetsError, onBack, onP
       console.error("Menerbitkan tagihan gagal.", error);
       setPublishError(errorMessage(error));
       setPublishing(false);
+      setConfirming(false);
     }
   }
 
@@ -184,10 +192,8 @@ export function AssignStep({ draft, dispatch, presets, presetsError, onBack, onP
           <Button
             variant="primary"
             block
-            disabled={problems.length > 0}
-            loading={publishing}
-            loadingLabel="Menerbitkan link..."
-            onClick={() => void publish()}
+            disabled={problems.length > 0 || publishing}
+            onClick={() => setConfirming(true)}
           >
             Terbitkan link tagihan
           </Button>
@@ -195,6 +201,16 @@ export function AssignStep({ draft, dispatch, presets, presetsError, onBack, onP
             Kembali ke koreksi struk
           </Button>
         </div>
+
+        <PublishConfirm
+          open={confirming}
+          payment={draft.payment}
+          owed={owed}
+          friendCount={friends.length}
+          publishing={publishing}
+          onConfirm={() => void publish()}
+          onClose={() => setConfirming(false)}
+        />
       </div>
     </div>
   );
