@@ -106,8 +106,11 @@ function LandingNav({ signedIn }: { signedIn: boolean }) {
 
 function Hero() {
   return (
-    <section className={cn(container, "py-8 md:py-14")}>
-      <div className="grid items-center gap-8 md:grid-cols-12">
+    // On landscape screens (laptops, desktops) the hero fills the first screen, minus the 4rem
+    // header and its border, so the next section no longer peeks in under the buttons. Portrait
+    // tablets keep the natural height; centring there would leave large empty bands.
+    <section className={cn(container, "py-8 md:py-14 md:landscape:flex md:landscape:min-h-[calc(100svh-4rem-2px)] md:landscape:items-center")}>
+      <div className="grid w-full items-center gap-8 md:grid-cols-12">
         <div className="space-y-5 md:col-span-7">
           <h1 className="text-[34px] font-extrabold leading-[1.25] tracking-[-0.02em] sm:text-[44px] sm:leading-[1.2]">
             Foto{" "}
