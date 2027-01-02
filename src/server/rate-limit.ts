@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { HttpError } from "./http";
+import { runsOnCloudflareWorkers } from "./runtime";
 
 /**
  * Per-client request limits for the endpoints that cost money: every receipt scan is a paid
@@ -122,10 +123,6 @@ function consumeInMemory(policy: RateLimitPolicy, key: string): boolean {
 /** Test hook: forget every in-memory window. */
 export function clearMemoryRateLimits(): void {
   memoryWindows.clear();
-}
-
-function runsOnCloudflareWorkers(): boolean {
-  return typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
 }
 
 const reportedMissingBindings = new Set<string>();
