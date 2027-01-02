@@ -1,4 +1,4 @@
-import { ArrowRight, Briefcase, ChevronDown, House, PartyPopper, Plus, Repeat, Sparkles } from "lucide-react";
+import { ArrowRight, Briefcase, ChevronDown, House, PartyPopper, Plus, Repeat } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/layout/brand";
@@ -109,15 +109,16 @@ function Hero() {
     <section className={cn(container, "py-8 md:py-14")}>
       <div className="grid items-center gap-8 md:grid-cols-12">
         <div className="space-y-5 md:col-span-7">
-          <p className="inline-flex items-center gap-1.5 rounded-lg border-2 border-ink bg-pending px-2.5 py-1 text-xs font-extrabold">
-            <Sparkles aria-hidden="true" className="size-3.5" /> Untuk struk restoran dan pesanan online Indonesia
-          </p>
-          <h1 className="text-3xl font-extrabold leading-[1.1] tracking-[-0.02em] sm:text-4xl lg:text-[42px]">
-            Foto struk atau screenshot GoFood, lalu bagi tagihan per menu.
+          <h1 className="text-[34px] font-extrabold leading-[1.15] tracking-[-0.02em] sm:text-5xl sm:leading-[1.1]">
+            Foto{" "}
+            <span className="inline-block -rotate-2 rounded-xl border-2 border-ink bg-cta px-2.5 text-on-accent shadow-hard">
+              struk
+            </span>
+            , tagihan langsung terbagi per menu.
           </h1>
           <p className="text-base font-medium leading-relaxed text-ink/80">
-            Vision AI membaca daftar menu dan mengabaikan harga coret promo. Pajak, ongkir, dan voucher dibagi
-            proporsional. Kirim satu link ke grup WhatsApp, teman cukup cek bagiannya lalu transfer tanpa login.
+            AI membaca daftar menu dari struk restoran atau pesanan online, dan mengabaikan harga coret. Pajak, ongkir,
+            dan diskon dibagi proporsional. Kirim satu link ke grup, teman cukup cek bagiannya lalu transfer tanpa login.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link href={SCAN_PATH} className={buttonClasses({ variant: "primary" })}>

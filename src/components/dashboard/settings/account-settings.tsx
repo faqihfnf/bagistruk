@@ -6,6 +6,7 @@ import { scansLeft, type ScanQuota } from "@/lib/scan-quota";
 import type { ReminderTone } from "@/lib/wa-reminder";
 import { PageHeader } from "../page-header";
 import { SignOutButton } from "../sign-out-button";
+import { ThemeSetting } from "./theme-setting";
 import { ToneSetting } from "./tone-setting";
 
 interface AccountSettingsProps {
@@ -80,6 +81,8 @@ export function AccountSettings({ profile, quota }: AccountSettingsProps) {
       </Card>
 
       <ToneSetting initial={profile.reminderTone} />
+
+      <ThemeSetting />
 
       <SignOutButton />
     </div>

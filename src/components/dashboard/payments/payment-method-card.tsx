@@ -112,7 +112,7 @@ export function PaymentMethodCard({ method, onChanged }: PaymentMethodCardProps)
       )}
 
       {error && (
-        <p role="alert" className="text-xs font-bold text-red-800">
+        <p role="alert" className="text-xs font-bold text-danger">
           {error}
         </p>
       )}

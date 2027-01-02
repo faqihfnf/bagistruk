@@ -51,7 +51,7 @@ export function AssignItemList({ items, participants, assignments, onOpen }: Ass
                     owners.map((p) => (
                       <span
                         key={p.id}
-                        className="rounded border-2 border-ink px-1.5 py-0.5 text-[11px] font-bold"
+                        className="rounded border-2 border-ink px-1.5 py-0.5 text-[11px] font-bold text-on-accent"
                         style={{ backgroundColor: p.avatarColor }}
                       >
                         {p.name}

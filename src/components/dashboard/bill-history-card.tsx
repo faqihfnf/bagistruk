@@ -145,7 +145,7 @@ export function BillHistoryCard({ bill, status, onDeleted }: BillHistoryCardProp
       </div>
 
       {error && (
-        <p role="alert" className="mt-2 text-xs font-bold text-red-800">
+        <p role="alert" className="mt-2 text-xs font-bold text-danger">
           {error}
         </p>
       )}

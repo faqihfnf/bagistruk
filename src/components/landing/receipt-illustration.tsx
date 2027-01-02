@@ -30,7 +30,7 @@ const SAMPLE = {
     { name: "Sate Kulit", price: 54_000, struckPrice: null, sharedBy: 4 },
   ],
   fee: { label: "Ongkir dan layanan", amount: 20_500 },
-  discount: { label: "Voucher GoFood", amount: 25_000 },
+  discount: { label: "Voucher", amount: 25_000 },
 };
 
 const total =
@@ -103,7 +103,7 @@ export function ReceiptIllustration() {
             delay={SCAN_START}
             className="inline-block rounded border border-ink bg-paid px-1.5 py-0.5 text-[10px] font-extrabold"
           >
-            Contoh · GoFood terbaca otomatis
+            Contoh hasil scan
           </Enter>
           <Enter as="div" delay={SCAN_START + 100} className="text-sm font-extrabold">
             {SAMPLE.merchant}
@@ -161,7 +161,7 @@ export function ReceiptIllustration() {
             <Money value={SAMPLE.fee.amount} sign="+" className="font-bold" />
           </dd>
         </Enter>
-        <Enter as="div" delay={feesAt + 150} className="flex justify-between gap-2 text-emerald-800">
+        <Enter as="div" delay={feesAt + 150} className="flex justify-between gap-2 text-success">
           <dt>{SAMPLE.discount.label}</dt>
           <dd>
             <Money value={SAMPLE.discount.amount} sign="-" className="font-bold" />

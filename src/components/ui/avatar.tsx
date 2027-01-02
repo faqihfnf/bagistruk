@@ -5,7 +5,7 @@ export function Avatar({ name, color, className }: { name: string; color: string
     <span
       aria-hidden="true"
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-lg border-2 border-ink text-sm font-extrabold text-ink",
+        "flex size-8 shrink-0 items-center justify-center rounded-lg border-2 border-ink text-sm font-extrabold text-on-accent",
         className
       )}
       style={{ backgroundColor: color }}
