@@ -1,6 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "./cn";
-import { Spinner } from "./spinner";
 
 export type ButtonVariant =
   | "primary"
@@ -77,8 +76,14 @@ export function Button({
       className={buttonClasses({ variant, size, block, elevated, className })}
       {...rest}
     >
-      {loading && <Spinner />}
-      {loading && loadingLabel ? loadingLabel : children}
+      {loading ? (
+        // The label pulses like a skeleton instead of a spinner; aria-busy tells screen readers.
+        <span className="inline-flex animate-pulse items-center gap-2 motion-reduce:animate-none">
+          {loadingLabel ?? children}
+        </span>
+      ) : (
+        children
+      )}
     </button>
   );
 }

@@ -8,6 +8,7 @@ import { createDraftId } from "@/lib/bill-draft";
 import { managePath, rememberHostToken } from "@/lib/client/host-tokens";
 import { isPaymentEmpty, paymentPatchFor, type ScanSetup } from "@/lib/saved-presets";
 import { AssignStep } from "./assign-step";
+import { UploadStepSkeleton } from "./bill-skeletons";
 import { ReviewStep } from "./review-step";
 import { StepHeader } from "./step-header";
 import { UploadStep, type QuotaLeft } from "./upload-step";
@@ -119,12 +120,9 @@ export function HostFlow({ setup, setupError, hostName }: HostFlowProps) {
 
 export function HostFlowFallback() {
   return (
-    <div className="space-y-5" aria-busy="true">
+    <div className="space-y-5">
       <StepHeader step="upload" />
-      <div className="space-y-3">
-        <h1 className="text-2xl font-extrabold leading-tight tracking-[-0.02em]">Bagi tagihan dari foto struk</h1>
-        <p className="text-sm text-ink-soft">Menyiapkan halaman...</p>
-      </div>
+      <UploadStepSkeleton />
     </div>
   );
 }

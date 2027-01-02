@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { SegmentedControl } from "@/components/ui/field";
-import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/client/api";
 import { updateReminderTone } from "@/lib/client/endpoints";
@@ -35,7 +34,12 @@ export function ToneSetting({ initial }: { initial: ReminderTone }) {
     <Card className="space-y-3 p-4">
       <div>
         <h2 className="flex items-center gap-2 text-sm font-extrabold">
-          Nada bawaan pengingat WhatsApp {saving && <Spinner />}
+          Nada bawaan pengingat WhatsApp
+          {saving && (
+            <span role="status" className="animate-pulse text-xs font-bold text-ink-soft motion-reduce:animate-none">
+              Menyimpan...
+            </span>
+          )}
         </h2>
         <p className="text-xs text-ink-soft">
           Dipakai otomatis untuk tombol pengingat di halaman kelola tagihan. Tetap bisa diganti per tagihan.

@@ -20,6 +20,19 @@
 
   --shadow-hard: 3px 3px 0px 0px #171717;
   --shadow-hard-sm: 2px 2px 0px 0px #171717;
+
+  /* The scan line sweeping down the receipt while the AI reads it. */
+  --animate-receipt-scan: receipt-scan 2.4s ease-in-out infinite;
+
+  @keyframes receipt-scan {
+    0%,
+    100% {
+      top: 0%;
+    }
+    50% {
+      top: 100%;
+    }
+  }
 }
 
 @theme inline {
@@ -43,6 +56,8 @@
   [role="button"]:not([aria-disabled="true"]),
   summary,
   label[for],
+  label:has(input:not(:disabled)),
+  [role="option"],
   input[type="file"] {
     cursor: pointer;
   }

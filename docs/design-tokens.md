@@ -42,3 +42,9 @@ Metafora **struk digital modern** dipadukan dengan **Soft Neobrutalism**: batas 
 ## 6. Avatar Chip Palette (Peserta)
 Gunakan warna pastel tegas dengan teks gelap `#171717` (kontras tinggi):
 `#FDE047`, `#86EFAC`, `#93C5FD`, `#FDA4AF`, `#FDBA74`, `#D8B4FE`, `#5EEAD4`
+
+## 7. Loading State
+* **Tanpa spinner.** Konten yang sedang dimuat memakai skeleton (`Skeleton`/`SkeletonGroup` di `src/components/ui/skeleton.tsx`): balok `bg-ink/10` yang berdenyut, berbentuk seperti konten aslinya, dengan teks `sr-only` untuk pembaca layar.
+* **Tombol yang sedang bekerja** tetap menampilkan `loadingLabel` (misal "Menyimpan...") yang berdenyut, dengan `aria-busy`.
+* **Pembacaan struk oleh AI** memakai animasi garis scan oranye (`animate-receipt-scan`) di atas foto struk, atau struk gambar sebelum foto siap.
+* Semua animasi berhenti dengan `prefers-reduced-motion`.

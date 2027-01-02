@@ -9,7 +9,6 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
-import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import { useManagedBill } from "@/hooks/use-managed-bill";
 import type { PaymentStatus } from "@/lib/bill-view";
@@ -25,6 +24,7 @@ import {
 } from "@/lib/wa-reminder";
 import { AccessForm, type AccessProblem } from "./access-form";
 import { ManageParticipant } from "./manage-participant";
+import { ManageBillSkeleton } from "../bill-skeletons";
 import { ProgressCard } from "./progress-card";
 import { ShareCard } from "./share-card";
 
@@ -33,7 +33,7 @@ const TONE_OPTIONS = [...REMINDER_TONES];
 interface FrameProps {
   slug: string;
   homeHref?: string;
-  /** Loading and error states are a single notice; the loaded page uses the full two-column width. */
+  /** Error states are a single notice; the loaded page and its skeleton use the two-column width. */
   width?: "wide" | "narrow";
   children: ReactNode;
 }
@@ -56,18 +56,10 @@ function Frame({ slug, homeHref, width = "narrow", children }: FrameProps) {
   );
 }
 
-function Loading() {
-  return (
-    <p role="status" className="flex items-center gap-2 rounded-xl border-2 border-ink bg-surface p-4 text-sm font-bold">
-      <Spinner /> Memuat data tagihan...
-    </p>
-  );
-}
-
 export function ManageBillFallback({ slug }: { slug: string }) {
   return (
-    <Frame slug={slug}>
-      <Loading />
+    <Frame slug={slug} width="wide">
+      <ManageBillSkeleton />
     </Frame>
   );
 }
@@ -102,8 +94,8 @@ export function ManageBill({ slug }: { slug: string }) {
 
   if (state.phase === "loading") {
     return (
-      <Frame slug={slug}>
-        <Loading />
+      <Frame slug={slug} width="wide">
+        <ManageBillSkeleton />
       </Frame>
     );
   }

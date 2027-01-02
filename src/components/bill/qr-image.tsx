@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, use } from "react";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 
 type QrResult = { ok: true; url: string } | { ok: false; message: string };
 
@@ -45,9 +45,9 @@ export function QrImage(props: QrImageProps) {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto flex aspect-square w-full max-w-56 items-center justify-center gap-2 rounded-lg border-2 border-ink bg-surface text-xs font-bold">
-          <Spinner /> Menyiapkan QR
-        </div>
+        <SkeletonGroup label="Menyiapkan QR" className="mx-auto w-full max-w-56">
+          <Skeleton className="aspect-square w-full rounded-lg" />
+        </SkeletonGroup>
       }
     >
       <QrImageContent {...props} />
