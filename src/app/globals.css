@@ -46,6 +46,15 @@
   /* The hero receipt feeds out top to bottom like a printer, and each line flashes as it is read. */
   --animate-print: print 900ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
   --animate-scan-hit: scan-hit 700ms ease-out;
+  /* The finished receipt lifts away before the next one prints. */
+  --animate-receipt-out: receipt-out 350ms ease-in forwards;
+
+  @keyframes receipt-out {
+    to {
+      opacity: 0;
+      transform: translateY(-16px);
+    }
+  }
 
   @keyframes print {
     from {
