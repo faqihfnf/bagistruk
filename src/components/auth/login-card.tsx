@@ -2,7 +2,7 @@
 
 import { Mail } from "lucide-react";
 import { useState } from "react";
-import { Brand } from "@/components/layout/brand";
+import { Brand, BrandMark } from "@/components/layout/brand";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
@@ -49,8 +49,9 @@ export function LoginCard({ next, methods, initialError }: LoginCardProps) {
   return (
     <Card as="div" className="space-y-5 p-5 sm:p-6">
       <div className="space-y-2">
+        <BrandMark className="mb-3 size-11" />
         <h1 className="text-2xl font-extrabold tracking-[-0.02em]">
-          Masuk ke <Brand />
+          Masuk ke <Brand mark={false} />
         </h1>
         <p className="text-sm leading-relaxed text-ink-soft">
           Masuk untuk scan struk, menyimpan riwayat tagihan, rekening, dan QRIS. Teman yang kamu tagih tetap tidak
