@@ -31,14 +31,14 @@ Kerjakan secara bertahap dan minta konfirmasi pengguna setelah setiap fase seles
 ## 4. Cara Kerja Sehari-hari
 Fase 1 sampai 4 sudah selesai dan aplikasi sudah live. Bagian ini berlaku untuk pekerjaan lanjutan.
 
-* **Mulai dari sini:** baca `BESOK_PAGI.md` (kondisi proyek, env, checklist tes, ringkasan semua PR), `README.md`, dan `docs/design-tokens.md`.
+* **Mulai dari sini:** baca `PANDUAN.md` (kondisi proyek, env, checklist tes, ringkasan semua PR), `README.md`, dan `docs/design-tokens.md`.
 * **Bahasa:** balas pengguna dalam Bahasa Indonesia. Untuk teks atau copy UI, beri beberapa pilihan dulu dan jangan ubah kode sebelum pengguna memilih.
 * **Git:**
   * Kerjakan di branch fitur (`feat/…`, `fix/…`, `docs/…`, `chore/…`), jangan langsung di `main`.
   * Commit kecil dan atomik dengan Conventional Commits berbahasa Indonesia, mis. `feat(login): petunjuk folder Spam`.
   * Push, buka PR dengan deskripsi Bahasa Indonesia, tunggu CI (`gh pr checks --watch`), lalu merge dengan `gh pr merge <N> --merge --delete-branch`. Pakai `--merge`, jangan squash.
   * Setelah merge: `git checkout main && git pull && git fetch --prune`.
-  * Setiap PR menambah satu baris di tabel "Ringkasan PR" `BESOK_PAGI.md` dan memperpanjang kalimat ringkasan di baris 3, di dalam PR yang sama.
+  * Setiap PR menambah satu baris di tabel "Ringkasan PR" (bagian 7) `PANDUAN.md`, di dalam PR yang sama. Perbarui juga paragraf status di atas kalau kondisi proyek berubah.
 * **Verifikasi sebelum PR:** `npm run typecheck`, `npm run lint`, `npm test`, dan `npm run build`. Untuk perubahan UI, jalankan suite browser yang relevan di `e2e/` (lihat `e2e/README.md`) dan cek tampilan di lebar 375px.
 * **Aturan kode tambahan:**
   * Env dibaca saat dipakai (lazy), jadi `npm run build` tetap jalan dengan `.env` kosong.
