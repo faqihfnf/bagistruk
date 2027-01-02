@@ -2,37 +2,10 @@ import { APIError } from "better-auth/api";
 import { buildMessage } from "@/server/email/mime";
 import { SmtpError, sendSmtpMail } from "@/server/email/smtp";
 import { EMAIL_ENV_KEYS, MissingEnvError, getEmailConfig } from "@/server/env";
+import { magicLinkEmail } from "./magic-link-email";
 
 /** SMTP needs several round trips (greeting, EHLO, AUTH, MAIL, RCPT, DATA), so it gets longer than an HTTP call. */
 const SEND_TIMEOUT_MS = 15_000;
-
-export const MAGIC_LINK_TTL_MINUTES = 10;
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function magicLinkEmail(url: string) {
-  const href = escapeHtml(url);
-  return {
-    subject: "Link masuk BagiStruk",
-    text: [
-      "Klik link ini untuk masuk ke BagiStruk:",
-      url,
-      "",
-      `Link berlaku ${MAGIC_LINK_TTL_MINUTES} menit dan hanya bisa dipakai sekali.`,
-      "Kalau kamu tidak meminta link ini, abaikan email ini.",
-    ].join("\n"),
-    html: `<p>Klik tombol di bawah untuk masuk ke BagiStruk.</p>
-<p><a href="${href}" style="display:inline-block;padding:12px 18px;border:2px solid #171717;border-radius:12px;background:#FF6B35;color:#171717;font-weight:800;text-decoration:none">Masuk ke BagiStruk</a></p>
-<p>Link berlaku ${MAGIC_LINK_TTL_MINUTES} menit dan hanya bisa dipakai sekali. Kalau tombol tidak bisa ditekan, salin link ini:<br><a href="${href}">${href}</a></p>
-<p>Kalau kamu tidak meminta link ini, abaikan email ini.</p>`,
-  };
-}
 
 /** What the login form shows for each way an SMTP send can fail; the raw reply goes to the log. */
 function smtpFailure(error: SmtpError): APIError {

@@ -4,7 +4,8 @@ import { captcha, magicLink } from "better-auth/plugins";
 import { getDb } from "@/db/client";
 import { account, session, user, verification } from "@/db/schema";
 import { getAuthConfig, getGoogleConfig, getTurnstileConfig } from "@/server/env";
-import { MAGIC_LINK_TTL_MINUTES, sendMagicLinkEmail } from "./email";
+import { sendMagicLinkEmail } from "./email";
+import { MAGIC_LINK_TTL_MINUTES } from "./magic-link-email";
 
 type AuthConfig = ReturnType<typeof getAuthConfig>;
 type GoogleConfig = ReturnType<typeof getGoogleConfig>;
