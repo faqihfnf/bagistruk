@@ -48,3 +48,8 @@ Gunakan warna pastel tegas dengan teks gelap `#171717` (kontras tinggi):
 * **Tombol yang sedang bekerja** tetap menampilkan `loadingLabel` (misal "Menyimpan...") yang berdenyut, dengan `aria-busy`.
 * **Pembacaan struk oleh AI** memakai animasi garis scan oranye (`animate-receipt-scan`) di atas foto struk, atau struk gambar sebelum foto siap.
 * Semua animasi berhenti dengan `prefers-reduced-motion`.
+
+## 8. Animasi Dekoratif
+* **Hanya sekali, selesai di bawah 5 detik.** Contoh: intro kartu struk di hero landing (`animate-rise`, `animate-pop`, `animate-scan-once`) yang meniru urutan scan: garis menyapu, baris muncul bergantian, lalu total dan status teman. Tidak ada animasi berulang tanpa henti di luar loading state.
+* **Tinggi elemen tetap** selama animasi (hanya opacity dan transform), jadi tata letak tidak bergeser.
+* Dengan `prefers-reduced-motion`, elemen memakai `motion-reduce:animate-none` dan keadaan akhir langsung tampil.

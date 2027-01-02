@@ -1,4 +1,4 @@
-import { ArrowRight, Briefcase, ChevronDown, House, PartyPopper, Repeat, Sparkles } from "lucide-react";
+import { ArrowRight, Briefcase, ChevronDown, House, PartyPopper, Plus, Repeat, Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/layout/brand";
@@ -15,6 +15,7 @@ import { ReminderPreview } from "./reminder-preview";
 import { SplitDemo } from "./split-demo";
 
 const SCAN_PATH = "/dashboard/new";
+const DASHBOARD_PATH = "/dashboard";
 const container = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
 const NAV_LINKS = [
@@ -59,7 +60,7 @@ function Section({
   );
 }
 
-function LandingNav() {
+function LandingNav({ signedIn }: { signedIn: boolean }) {
   return (
     <header className="sticky top-0 z-20 border-b-2 border-ink bg-canvas">
       <div className={cn(container, "flex h-16 items-center justify-between gap-3")}>
@@ -74,12 +75,29 @@ function LandingNav() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Link href="/login" className={buttonClasses({ size: "sm" })}>
-            Masuk
-          </Link>
-          <Link href={SCAN_PATH} className={buttonClasses({ variant: "primary", size: "sm" })}>
-            Mulai gratis
-          </Link>
+          {signedIn ? (
+            <>
+              <Link href={DASHBOARD_PATH} className={buttonClasses({ size: "sm" })}>
+                Dashboard
+              </Link>
+              {/* No room beside the logo on phones; the hero's scan button sits right below. */}
+              <div className="hidden sm:block">
+                <Link href={SCAN_PATH} className={buttonClasses({ variant: "primary", size: "sm" })}>
+                  <Plus aria-hidden="true" className="size-4" strokeWidth={3} />
+                  Scan struk
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className={buttonClasses({ size: "sm" })}>
+                Masuk
+              </Link>
+              <Link href={SCAN_PATH} className={buttonClasses({ variant: "primary", size: "sm" })}>
+                Mulai gratis
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </header>
@@ -251,7 +269,7 @@ function UseCases() {
   );
 }
 
-function ClosingCta() {
+function ClosingCta({ signedIn }: { signedIn: boolean }) {
   return (
     <section aria-labelledby="ajakan-judul" className="border-t-2 border-ink bg-ink text-canvas">
       <div className={cn(container, "flex flex-col gap-5 py-10 md:flex-row md:items-center md:justify-between md:py-12")}>
@@ -265,11 +283,17 @@ function ClosingCta() {
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <Link href={SCAN_PATH} className={buttonClasses({ variant: "primary" })}>
-            Mulai gratis <ArrowRight aria-hidden="true" className="size-4" />
+            {signedIn ? "Scan struk baru" : "Mulai gratis"} <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
-          <Link href="/login" className={buttonClasses()}>
-            Sudah punya akun? Masuk
-          </Link>
+          {signedIn ? (
+            <Link href={DASHBOARD_PATH} className={buttonClasses()}>
+              Buka dashboard
+            </Link>
+          ) : (
+            <Link href="/login" className={buttonClasses()}>
+              Sudah punya akun? Masuk
+            </Link>
+          )}
         </div>
       </div>
     </section>
@@ -300,10 +324,11 @@ function LandingFooter() {
   );
 }
 
-export function LandingPage() {
+/** `signedIn` swaps the login and sign-up buttons for the way into the dashboard. */
+export function LandingPage({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
-      <LandingNav />
+      <LandingNav signedIn={signedIn} />
       <main className="flex-1">
         <Hero />
         <HowItWorks />
@@ -313,7 +338,7 @@ export function LandingPage() {
         <Features />
         <UseCases />
         <Faq />
-        <ClosingCta />
+        <ClosingCta signedIn={signedIn} />
       </main>
       <LandingFooter />
     </div>
