@@ -38,11 +38,18 @@ export function buttonClasses({
 }: ButtonStyleOptions = {}): string {
   return cn(
     "inline-flex items-center justify-center gap-2 rounded-xl border-2 border-ink text-center font-extrabold leading-tight",
-    "transition-transform disabled:opacity-60 aria-disabled:opacity-60",
+    "transition-[translate,box-shadow] duration-100 disabled:opacity-60 aria-disabled:opacity-60",
     size === "md" ? "min-h-12 px-4 py-2.5 text-sm" : "min-h-11 px-3 py-2 text-xs",
     VARIANT_CLASSES[variant],
+    // Hover and press sink the button into its shadow. Links have no :enabled state, so the
+    // guard is written as "not disabled" to cover both <button> and <a>.
     elevated &&
-      "shadow-hard enabled:active:translate-x-[2px] enabled:active:translate-y-[2px] enabled:active:shadow-none",
+      cn(
+        "shadow-hard",
+        "not-disabled:not-aria-disabled:hover:translate-x-[3px] not-disabled:not-aria-disabled:hover:translate-y-[3px] not-disabled:not-aria-disabled:hover:shadow-none",
+        "not-disabled:not-aria-disabled:active:translate-x-[3px] not-disabled:not-aria-disabled:active:translate-y-[3px] not-disabled:not-aria-disabled:active:shadow-none",
+        "motion-reduce:transition-none"
+      ),
     block && "w-full",
     className
   );
