@@ -5,9 +5,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type R
 import { StatusBadge } from "@/components/bill/status-badge";
 import { cn } from "@/components/ui/cn";
 import { Money } from "@/components/ui/money";
-import { AVATAR_COLORS } from "@/lib/bill-draft";
 import type { PaymentStatus } from "@/lib/bill-view";
-import { calculateSplit } from "@/lib/split-calculator";
+import { PEOPLE, SAMPLE, SPLIT, personById, shareOf, type SamplePerson } from "./hero-sample";
 
 /*
  * The hero receipt acts out the headline once on load: the receipt prints, a scan line reads it,
@@ -30,66 +29,6 @@ const LINK_AT = 4400;
 const CYCLE_MS = 10_500;
 /** Length of the lift-away, matching `--animate-receipt-out`. */
 const LEAVE_MS = 350;
-
-interface SamplePerson {
-  id: string;
-  name: string;
-  color: string;
-  host?: boolean;
-  /** Status changes after the link goes out, as if each friend just paid: [ms, status]. */
-  timeline: [number, PaymentStatus][];
-}
-
-const PEOPLE: SamplePerson[] = [
-  { id: "faqih", name: "Faqih", color: AVATAR_COLORS[0], host: true, timeline: [[0, "PAID"]] },
-  {
-    id: "rika",
-    name: "Rika",
-    color: AVATAR_COLORS[1],
-    timeline: [
-      [0, "UNPAID"],
-      [5200, "PENDING"],
-      [6400, "PAID"],
-    ],
-  },
-  {
-    id: "maryam",
-    name: "Maryam",
-    color: AVATAR_COLORS[2],
-    timeline: [
-      [0, "UNPAID"],
-      [6900, "PENDING"],
-    ],
-  },
-];
-
-/** Illustration data. The total and each person's share come from the split calculator below. */
-const SAMPLE = {
-  merchant: "Ayam Bakar Mas Mono",
-  meta: "Meja 7 · 19.42",
-  link: "bagistruk.my.id/b/mas-mono",
-  items: [
-    { id: "taichan", qty: 1, name: "Sate Taichan Dada", lineTotal: 36_000, struck: 42_000, by: ["faqih"] },
-    { id: "cakalang", qty: 1, name: "Nasi Bakar Cakalang", lineTotal: 28_000, struck: null, by: ["rika"] },
-    { id: "madu", qty: 1, name: "Ayam Bakar Madu", lineTotal: 32_000, struck: null, by: ["maryam"] },
-    { id: "kulit", qty: 3, name: "Sate Kulit", lineTotal: 54_000, struck: null, by: ["faqih", "rika", "maryam"] },
-  ],
-  fee: { id: "ongkir", label: "Ongkir dan layanan", amount: 20_500 },
-  discount: { id: "voucher", label: "Voucher", amount: 25_000 },
-};
-
-const SPLIT = calculateSplit(
-  SAMPLE.items.map(({ id, name, lineTotal }) => ({ id, name, lineTotal })),
-  [
-    { ...SAMPLE.fee, type: "FEE", allocation: "PROPORTIONAL" },
-    { ...SAMPLE.discount, type: "DISCOUNT", allocation: "PROPORTIONAL" },
-  ],
-  PEOPLE.map(({ id, name }) => ({ id, name })),
-  SAMPLE.items.flatMap((item) => item.by.map((participantId) => ({ billItemId: item.id, participantId })))
-);
-
-const shareOf = (id: string) => SPLIT.participants.find((p) => p.participantId === id)?.finalTotal ?? 0;
-const personById = (id: string) => PEOPLE.find((person) => person.id === id);
 
 /** Wraps children in an entrance animation that starts `delay` ms into the story. */
 function Enter({
