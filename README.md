@@ -42,6 +42,8 @@ Tanpa SMTP, `npm run dev` mencetak link masuk di terminal. `npm run build`, `npm
 | `npm run db:generate` | Buat migrasi dari `src/db/schema.ts` (offline) |
 | `npm run db:migrate` / `db:push` / `db:studio` | Perintah drizzle-kit yang butuh `DATABASE_URL` |
 
+Tes browser (Playwright) ada di `e2e/` dan dijalankan terhadap `next start` dengan Neon, Sumopod, SMTP, dan R2 versi tiruan: `cd e2e && npm install && node run.mjs --build`. Panduannya di `e2e/README.md`.
+
 ## Alur
 
 1. **Landing** (`/`) dan **login** (`/login`): Google atau link email. Halaman `/dashboard/*` meminta login, sedangkan `/b/[slug]` tetap terbuka untuk siapa saja.

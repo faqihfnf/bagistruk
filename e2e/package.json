@@ -1,0 +1,16 @@
+{
+  "name": "bagistruk-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser suites for BagiStruk against next start, with Neon, Sumopod, SMTP, and R2 faked locally.",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "jsqr": "^1.4.0",
+    "playwright": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "qrcode": "^1.5.4"
+  }
+}
