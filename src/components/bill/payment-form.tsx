@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState, type Dispatch } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ComboboxField } from "@/components/ui/combobox";
 import { TextField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { Spinner } from "@/components/ui/spinner";
@@ -242,19 +243,14 @@ export function PaymentForm({ payment, dispatch, saved }: PaymentFormProps) {
         </p>
       </div>
       <SavedMethodPicker saved={saved} payment={payment} dispatch={dispatch} />
-      <TextField
+      <ComboboxField
         label="Bank atau e-wallet"
-        list="payment-methods"
         value={payment.methodLabel}
+        options={PAYMENT_PROVIDERS}
         maxLength={64}
         placeholder="Misal: BCA atau GoPay"
-        onChange={(event) => set({ methodLabel: event.target.value })}
+        onValueChange={(methodLabel) => set({ methodLabel })}
       />
-      <datalist id="payment-methods">
-        {PAYMENT_PROVIDERS.map((method) => (
-          <option key={method} value={method} />
-        ))}
-      </datalist>
       <TextField
         label="Nomor rekening atau nomor HP e-wallet"
         inputMode="numeric"

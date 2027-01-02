@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ComboboxField } from "@/components/ui/combobox";
 import { SegmentedControl, TextField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { Spinner } from "@/components/ui/spinner";
@@ -10,8 +11,9 @@ import { errorMessage } from "@/lib/client/api";
 import { savePaymentMethod, type NewPaymentMethod } from "@/lib/client/endpoints";
 import { decodeQrisImage } from "@/lib/client/qris-decode";
 import {
+  BANK_PROVIDERS,
+  EWALLET_PROVIDERS,
   PAYMENT_METHOD_TYPES,
-  PAYMENT_PROVIDERS,
   describeQris,
   type PaymentMethodType,
   type SavedPaymentMethod,
@@ -32,7 +34,6 @@ interface PaymentMethodFormProps {
 
 export function PaymentMethodForm({ isFirst, onSaved, onCancel }: PaymentMethodFormProps) {
   const fileInput = useRef<HTMLInputElement>(null);
-  const providersId = useId();
   const [type, setType] = useState<PaymentMethodType>("BANK");
   const [label, setLabel] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
@@ -145,19 +146,14 @@ export function PaymentMethodForm({ isFirst, onSaved, onCancel }: PaymentMethodF
           </div>
         ) : (
           <div className="grid gap-3 md:grid-cols-3">
-            <TextField
+            <ComboboxField
               label={type === "BANK" ? "Nama bank" : "Nama e-wallet"}
-              list={providersId}
               value={label}
+              options={type === "BANK" ? BANK_PROVIDERS : EWALLET_PROVIDERS}
               maxLength={64}
-              onChange={(e) => setLabel(e.target.value)}
+              onValueChange={setLabel}
               placeholder={type === "BANK" ? "Misal: BCA" : "Misal: GoPay"}
             />
-            <datalist id={providersId}>
-              {PAYMENT_PROVIDERS.map((provider) => (
-                <option key={provider} value={provider} />
-              ))}
-            </datalist>
             <TextField
               label={type === "BANK" ? "Nomor rekening" : "Nomor HP"}
               inputMode="numeric"
