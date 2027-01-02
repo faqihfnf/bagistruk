@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { ToastProvider } from "@/components/ui/toast";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 // Plus Jakarta Sans is drawn by a Jakarta type foundry and reads well at small UI sizes;
@@ -31,12 +32,20 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#FFFDF5",
+  // Browser chrome follows the system setting; a manual choice in Pengaturan only changes the page.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FFFDF5" },
+    { media: "(prefers-color-scheme: dark)", color: "#161513" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${jakarta.variable} ${jetbrains.variable} antialiased`}>
+    // data-theme is set by THEME_SCRIPT before React hydrates, hence suppressHydrationWarning.
+    <html lang="id" className={`${jakarta.variable} ${jetbrains.variable} antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-dvh">
         {/* Every page is responsive: the dashboard shell or PageFrame sets the column width. */}
         <ToastProvider>{children}</ToastProvider>
