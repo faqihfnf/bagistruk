@@ -1,9 +1,6 @@
 @import "tailwindcss";
 
-/*
- * Soft Neobrutalism tokens, mirrored from docs/design-tokens.md. These are the light values; the
- * dark theme below overrides the same variables, so every utility follows without a `dark:` class.
- */
+/* Soft Neobrutalism tokens, mirrored from docs/design-tokens.md */
 @theme {
   --color-canvas: #fffdf5;
   --color-surface: #ffffff;
@@ -12,9 +9,9 @@
   --color-ink: #171717;
   --color-ink-soft: #525252;
   --color-cta: #ff6b35;
-  /* Text on light accent fills (CTA orange, avatar pastels) stays dark in both themes. */
+  /* Text on accent fills (CTA orange, avatar pastels). */
   --color-on-accent: #171717;
-  /* Dims the page behind a bottom sheet; stays near-black in both themes. */
+  /* Dims the page behind a bottom sheet. */
   --color-scrim: #171717;
   --color-paid: #86efac;
   --color-pending: #fde047;
@@ -28,7 +25,7 @@
   --color-danger: #991b1b;
   --color-success: #065f46;
 
-  /* Hard shadows take the ink color, so they turn cream along with the borders in dark mode. */
+  /* Hard shadows take the ink color, like the borders. */
   --shadow-hard: 3px 3px 0px 0px var(--color-ink);
   --shadow-hard-sm: 2px 2px 0px 0px var(--color-ink);
 
@@ -88,35 +85,6 @@
       top: 100%;
     }
   }
-}
-
-/*
- * Dark theme, set on <html> by the script in src/lib/theme.ts before the first paint. Fills turn
- * deep so the cream ink stays readable on them (every pair is at least 4.5:1); the CTA orange
- * keeps its light value and its dark text.
- */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --color-canvas: #161513;
-  --color-surface: #201f1c;
-  --color-muted: #2c2a26;
-  --color-backdrop: #0e0d0c;
-  --color-ink: #f2ede1;
-  --color-ink-soft: #b3ac9d;
-  --color-paid: #1e5c3b;
-  --color-pending: #6e560c;
-  --color-pending-soft: #332b12;
-  --color-unpaid: #72293a;
-  --color-info: #1f4b7d;
-  --color-info-soft: #1a2a3f;
-  --color-active: #2a5a94;
-  --color-danger: #fca5a5;
-  --color-success: #86efac;
-  --color-scrim: #000000;
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
 }
 
 @theme inline {

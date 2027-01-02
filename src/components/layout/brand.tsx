@@ -7,7 +7,6 @@ import { cn } from "@/components/ui/cn";
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 58 58" className={cn("shrink-0", className)}>
-      {/* The outline and shadow follow the ink color so the tile keeps its edge in dark mode. */}
       <rect x="6" y="6" width="52" height="52" rx="12" className="fill-ink" />
       <rect x="2" y="2" width="52" height="52" rx="12" fill="#FF6B35" strokeWidth="4" className="stroke-ink" />
       <path
