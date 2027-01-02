@@ -11,7 +11,7 @@ function allText(document: LegalDocument): string {
 
 describe("legal pages", () => {
   it("states the same retention period the app enforces", () => {
-    // The R2 lifecycle rule is set to the same number in BESOK_PAGI.md.
+    // The R2 lifecycle rule is set to the same number in PANDUAN.md.
     const text = allText(PRIVACY_POLICY);
     const periods = [...text.matchAll(/(\d+) hari/g)].map((match) => Number(match[1]));
     expect(periods.length).toBeGreaterThan(0);

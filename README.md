@@ -26,7 +26,7 @@ Butuh Node.js 22 atau lebih baru.
 
 ```bash
 npm install
-cp .env.example .env      # isi nilainya, lihat BESOK_PAGI.md
+cp .env.example .env      # isi nilainya, lihat PANDUAN.md
 npm run db:migrate        # terapkan migrasi di drizzle/ ke Neon
 npm run dev               # http://localhost:3000
 ```
