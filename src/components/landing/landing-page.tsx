@@ -109,9 +109,12 @@ function Hero() {
     <section className={cn(container, "py-8 md:py-14")}>
       <div className="grid items-center gap-8 md:grid-cols-12">
         <div className="space-y-5 md:col-span-7">
-          <h1 className="text-[34px] font-extrabold leading-[1.4] tracking-[-0.02em] sm:text-5xl sm:leading-[1.3]">
-            Foto <HeroMark tilt="left">struk</HeroMark>, bagi <HeroMark tilt="right">pesanan</HeroMark>, kirim{" "}
-            <HeroMark tilt="left">link tagihan</HeroMark>.
+          <h1 className="text-[34px] font-extrabold leading-[1.25] tracking-[-0.02em] sm:text-[44px] sm:leading-[1.2]">
+            Foto{" "}
+            <span className="inline-block -rotate-2 rounded-xl border-2 border-ink bg-cta px-2 text-on-accent shadow-hard">
+              struk
+            </span>
+            , bagi <HeroUnderline>pesanan</HeroUnderline>, kirim <HeroUnderline>link tagihan</HeroUnderline>.
           </h1>
           <p className="text-base font-medium leading-relaxed text-ink/80">
             AI membaca daftar menu dari struk restoran atau pesanan online, dan mengabaikan harga coret. Pajak, ongkir,
@@ -137,15 +140,10 @@ function Hero() {
   );
 }
 
-/** A highlighted word in the hero headline, tilted like a sticker stuck on the sentence. */
-function HeroMark({ tilt, children }: { tilt: "left" | "right"; children: string }) {
+/** The two lighter stresses in the hero headline, so the "struk" sticker stays the one focal point. */
+function HeroUnderline({ children }: { children: string }) {
   return (
-    <span
-      className={cn(
-        "inline-block whitespace-nowrap rounded-xl border-2 border-ink bg-cta px-2 text-on-accent shadow-hard",
-        tilt === "left" ? "-rotate-2" : "rotate-1"
-      )}
-    >
+    <span className="whitespace-nowrap underline decoration-cta decoration-[5px] underline-offset-[6px] [text-decoration-skip-ink:none] sm:decoration-[6px] sm:underline-offset-[8px]">
       {children}
     </span>
   );
