@@ -99,17 +99,26 @@ function LandingNav({ signedIn }: { signedIn: boolean }) {
 function Hero() {
   return (
     // On landscape screens (laptops, desktops) the hero fills the first screen, minus the 4rem
-    // header and its border, so the next section no longer peeks in under the buttons. Portrait
-    // tablets keep the natural height; centring there would leave large empty bands.
-    <section className={cn(container, "py-8 md:py-14 md:landscape:flex md:landscape:min-h-[calc(100svh-4rem-2px)] md:landscape:items-center")}>
+    // header and its border, up to 44rem: past that the centred content would float in wide empty
+    // bands. Portrait tablets keep the natural height for the same reason.
+    <section className={cn(container, "py-8 md:py-14 md:landscape:flex md:landscape:min-h-[min(calc(100svh-4rem-2px),44rem)] md:landscape:items-center")}>
       <div className="grid w-full items-center gap-8 md:grid-cols-12">
         <div className="space-y-5 md:col-span-7">
-          <h1 className="text-[34px] font-extrabold leading-[1.25] tracking-[-0.02em] sm:text-[44px] sm:leading-[1.2]">
-            Foto{" "}
-            <span className="inline-block -rotate-2 rounded-xl border-2 border-ink bg-cta px-2 text-on-accent shadow-hard">
-              struk
+          <h1 className="text-[36px] font-extrabold leading-[1.2] min-[390px]:text-[40px] tracking-[-0.02em] sm:text-5xl lg:text-6xl lg:leading-[1.15]">
+            {/* One step per line: photo, split, send. */}
+            <span className="block">
+              Foto{" "}
+              <span className="inline-block -rotate-2 rounded-xl border-2 border-ink bg-cta px-2 text-on-accent shadow-hard">
+                struk
+              </span>
+              ,
             </span>
-            , bagi <HeroUnderline>pesanan</HeroUnderline>, kirim <HeroUnderline>link tagihan</HeroUnderline>.
+            <span className="block">
+              bagi <HeroUnderline>pesanan</HeroUnderline>,
+            </span>
+            <span className="block">
+              kirim <HeroUnderline>link tagihan</HeroUnderline>.
+            </span>
           </h1>
           <p className="text-base font-medium leading-relaxed text-ink/80">
             AI membaca daftar menu dari struk restoran atau pesanan online, dan mengabaikan harga coret. Pajak, ongkir,
