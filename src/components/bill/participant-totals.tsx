@@ -26,6 +26,7 @@ export function ParticipantTotals({ participants, summary }: ParticipantTotalsPr
                 style={{ backgroundColor: participant.avatarColor }}
               />
               <span className="truncate font-bold">{participant.name}</span>
+              {participant.isHost && <span className="shrink-0 text-xs text-ink-soft">yang bayar</span>}
             </dt>
             <dd>
               <Money value={totals.get(participant.id) ?? 0} className="font-bold" />

@@ -47,7 +47,7 @@ export function PublicBill({ payload }: { payload: PublicBillPayload }) {
               <Money value={bill.totals.computed} className="text-lg font-extrabold" />
             </div>
             <p className="mt-1 text-xs text-ink-soft">
-              {progress.totalCount} orang, {progress.paidCount} sudah lunas
+              {progress.totalCount} orang perlu bayar, {progress.paidCount} sudah lunas
             </p>
             {bill.receiptGrandTotal !== bill.totals.computed && (
               <p className="mt-1 text-xs text-ink-soft">
@@ -91,7 +91,11 @@ export function PublicBill({ payload }: { payload: PublicBillPayload }) {
               onToggle={() => setOpenId((current) => (current === participant.id ? null : participant.id))}
             >
               <ParticipantBreakdown participant={participant} />
-              {participant.finalTotal > 0 ? (
+              {participant.isHost ? (
+                <Notice tone="info" title="Bagian yang membayar struk">
+                  {participant.name} sudah membayar seluruh struk, jadi bagian ini tidak perlu ditransfer.
+                </Notice>
+              ) : participant.finalTotal > 0 ? (
                 <>
                   {hasPayment && (
                     <TransferCard
@@ -153,7 +157,7 @@ function ParticipantCard({ participant, open, onToggle, children }: ParticipantC
             <Avatar name={participant.name} color={participant.avatarColor} />
             <span className="min-w-0 space-y-1">
               <span className="block truncate text-sm font-extrabold">{participant.name}</span>
-              <StatusBadge status={participant.status} />
+              <StatusBadge status={participant.status} host={participant.isHost} />
             </span>
           </span>
           <span className="shrink-0 text-right">

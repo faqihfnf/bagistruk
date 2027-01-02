@@ -7,8 +7,11 @@ const STATUS_STYLE: Record<PaymentStatus, { label: string; className: string }> 
   UNPAID: { label: "BELUM BAYAR", className: "bg-unpaid" },
 };
 
-export function StatusBadge({ status, className }: { status: PaymentStatus; className?: string }) {
-  const { label, className: tone } = STATUS_STYLE[status];
+const HOST_STYLE = { label: "YANG BAYAR", className: "bg-info" };
+
+/** `host` marks the payer's own share, which has no payment status worth showing. */
+export function StatusBadge({ status, host = false, className }: { status: PaymentStatus; host?: boolean; className?: string }) {
+  const { label, className: tone } = host ? HOST_STYLE : STATUS_STYLE[status];
   return (
     <span
       className={cn(

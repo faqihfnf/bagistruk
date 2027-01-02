@@ -53,12 +53,12 @@ export function AssignStep({ draft, dispatch, presets, presetsError, onBack, onP
     setOpenItemId(itemId);
   };
 
-  const addParticipant = (name: string) => {
+  const addParticipant = (name: string, isHost: boolean) => {
     if (draft.participants.length >= MAX_PARTICIPANTS) {
       toast(`Sudah ${MAX_PARTICIPANTS} peserta, batas satu tagihan.`);
       return;
     }
-    dispatch({ type: "addParticipant", id: createDraftId(), name });
+    dispatch({ type: "addParticipant", id: createDraftId(), name, isHost });
   };
 
   const addGroup = (group: SavedGroup) => {

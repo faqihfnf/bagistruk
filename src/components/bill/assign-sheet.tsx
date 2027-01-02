@@ -71,6 +71,7 @@ export function AssignSheet({ item, participants, selectedIds, onChange, onClose
                     />
                     <Avatar name={p.name} color={p.avatarColor} />
                     <span className="min-w-0 truncate text-sm font-bold">{p.name}</span>
+                    {p.isHost && <span className="ml-auto shrink-0 text-xs text-ink-soft">kamu</span>}
                   </label>
                 </li>
               ))}
