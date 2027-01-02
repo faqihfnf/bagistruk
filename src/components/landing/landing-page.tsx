@@ -1,4 +1,4 @@
-import { ArrowRight, Briefcase, ChevronDown, House, PartyPopper, Plus, Repeat } from "lucide-react";
+import { ArrowRight, Briefcase, ChevronDown, House, PartyPopper, Repeat } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/layout/brand";
@@ -76,18 +76,10 @@ function LandingNav({ signedIn }: { signedIn: boolean }) {
         </nav>
         <div className="flex items-center gap-2">
           {signedIn ? (
-            <>
-              <Link href={DASHBOARD_PATH} className={buttonClasses({ size: "sm" })}>
-                Dashboard
-              </Link>
-              {/* No room beside the logo on phones; the hero's scan button sits right below. */}
-              <div className="hidden sm:block">
-                <Link href={SCAN_PATH} className={buttonClasses({ variant: "primary", size: "sm" })}>
-                  <Plus aria-hidden="true" className="size-4" strokeWidth={3} />
-                  Scan struk
-                </Link>
-              </div>
-            </>
+            // One way in for a signed-in host: the dashboard has its own scan button.
+            <Link href={DASHBOARD_PATH} className={buttonClasses({ variant: "primary", size: "sm" })}>
+              Dashboard <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
           ) : (
             <>
               <Link href="/login" className={buttonClasses({ size: "sm" })}>
