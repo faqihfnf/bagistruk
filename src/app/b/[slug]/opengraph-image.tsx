@@ -1,8 +1,10 @@
 import { ImageResponse } from "next/og";
+import { OG_COLORS, OgBrand, ogMoney } from "@/components/og/og-brand";
 import { formatRupiah } from "@/lib/money";
 import { getPublicBill } from "@/server/bills/service";
 import { MissingEnvError } from "@/server/env";
 import { HttpError } from "@/server/http";
+import { OG_SANS, loadOgFonts } from "@/server/og-fonts";
 
 export const alt = "Ringkasan tagihan patungan BagiStruk";
 export const size = { width: 1200, height: 630 };
@@ -48,7 +50,7 @@ async function loadContent(slug: string): Promise<PreviewContent> {
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const content = await loadContent(slug);
+  const [content, fonts] = await Promise.all([loadContent(slug), loadOgFonts()]);
 
   return new ImageResponse(
     (
@@ -58,9 +60,9 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           height: "100%",
           display: "flex",
           padding: 56,
-          background: "#FFFDF5",
-          color: "#171717",
-          fontFamily: "sans-serif",
+          background: OG_COLORS.canvas,
+          color: OG_COLORS.ink,
+          fontFamily: OG_SANS,
         }}
       >
         <div
@@ -70,18 +72,16 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             flexDirection: "column",
             justifyContent: "space-between",
             padding: "48px 56px",
-            background: "#FFFFFF",
-            border: "6px solid #171717",
+            background: OG_COLORS.surface,
+            border: `6px solid ${OG_COLORS.ink}`,
             borderRadius: 28,
-            boxShadow: "12px 12px 0 0 #171717",
+            boxShadow: `12px 12px 0 0 ${OG_COLORS.ink}`,
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ display: "flex", fontSize: 34, fontWeight: 800 }}>
-              BagiStruk<span style={{ color: "#FF6B35" }}>.</span>
-            </div>
-            <div style={{ display: "flex", fontSize: 30, color: "#525252", marginTop: 12 }}>{content.eyebrow}</div>
-            <div style={{ display: "flex", fontSize: 64, fontWeight: 800, lineHeight: 1.1 }}>{content.title}</div>
+            <OgBrand size={34} />
+            <div style={{ display: "flex", fontSize: 30, fontWeight: 500, color: OG_COLORS.inkSoft, marginTop: 12 }}>{content.eyebrow}</div>
+            <div style={{ display: "flex", fontSize: 64, fontWeight: 800, lineHeight: 1.1, letterSpacing: -2 }}>{content.title}</div>
           </div>
 
           <div
@@ -89,21 +89,21 @@ export default async function Image({ params }: { params: Promise<{ slug: string
               display: "flex",
               alignItems: "flex-end",
               justifyContent: "space-between",
-              borderTop: "4px dashed #A3A3A3",
+              borderTop: `4px dashed ${OG_COLORS.rule}`,
               paddingTop: 28,
             }}
           >
-            <div style={{ display: "flex", fontSize: 30, color: "#525252" }}>{content.footnote}</div>
+            <div style={{ display: "flex", fontSize: 30, fontWeight: 500, color: OG_COLORS.inkSoft }}>{content.footnote}</div>
             {content.total && (
               <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-                <div style={{ display: "flex", fontSize: 26, color: "#525252" }}>Total tagihan</div>
-                <div style={{ display: "flex", fontSize: 76, fontWeight: 800 }}>{content.total}</div>
+                <div style={{ display: "flex", fontSize: 26, fontWeight: 500, color: OG_COLORS.inkSoft }}>Total tagihan</div>
+                <div style={{ ...ogMoney, display: "flex", fontSize: 72, letterSpacing: -2 }}>{content.total}</div>
               </div>
             )}
           </div>
         </div>
       </div>
     ),
-    size
+    { ...size, fonts }
   );
 }
