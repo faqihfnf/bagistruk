@@ -43,6 +43,8 @@
   [role="button"]:not([aria-disabled="true"]),
   summary,
   label[for],
+  label:has(input:not(:disabled)),
+  [role="option"],
   input[type="file"] {
     cursor: pointer;
   }
