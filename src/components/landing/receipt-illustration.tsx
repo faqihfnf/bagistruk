@@ -16,9 +16,9 @@ interface SamplePerson {
 
 const PEOPLE: SamplePerson[] = [
   { name: "Faqih", status: "PAID" },
-  // Turns "menunggu" after the intro, as if Rina just sent her transfer.
-  { name: "Rina", status: "PENDING", startsAs: "UNPAID" },
-  { name: "Budi", status: "UNPAID" },
+  // Turns "menunggu" after the intro, as if Rika just sent the transfer.
+  { name: "Rika", status: "PENDING", startsAs: "UNPAID" },
+  { name: "Maryam", status: "UNPAID" },
 ];
 
 /** Illustration only. The total is derived from the lines below so the example always adds up. */
@@ -71,7 +71,7 @@ function Enter({
   );
 }
 
-/** Rina's status: her starting one until the intro reaches the friends, then the final one. */
+/** Rika's status: the starting one until the intro reaches the friends, then the final one. */
 function useStatuses() {
   const [arrived, setArrived] = useState(false);
   useEffect(() => {

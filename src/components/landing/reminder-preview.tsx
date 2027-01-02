@@ -6,7 +6,7 @@ import { REMINDER_TONES, buildReminderMessage, type ReminderTone } from "@/lib/w
 import { DEMO_TITLE } from "./demo-bill";
 
 interface ReminderPreviewProps {
-  /** Rina's share in the example bill, worked out on the server by the split calculator. */
+  /** Rika's share in the example bill, worked out on the server by the split calculator. */
   amount: number;
 }
 
@@ -15,7 +15,7 @@ export function ReminderPreview({ amount }: ReminderPreviewProps) {
   const [tone, setTone] = useState<ReminderTone>("santai");
   const message = buildReminderMessage({
     tone,
-    name: "Rina",
+    name: "Rika",
     title: DEMO_TITLE,
     amount,
     link: "…/b/makan-siang-tim",
@@ -33,7 +33,7 @@ export function ReminderPreview({ amount }: ReminderPreviewProps) {
       </div>
 
       <figure className="rounded-2xl border-2 border-ink bg-muted p-4">
-        <figcaption className="mb-2 text-[11px] font-extrabold uppercase text-ink-soft">Pesan untuk Rina</figcaption>
+        <figcaption className="mb-2 text-[11px] font-extrabold uppercase text-ink-soft">Pesan untuk Rika</figcaption>
         <p
           aria-live="polite"
           className="max-w-md rounded-xl rounded-tl-sm border-2 border-ink bg-surface p-3 text-sm leading-relaxed tabular-nums shadow-hard-sm"

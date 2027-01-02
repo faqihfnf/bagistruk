@@ -10,8 +10,8 @@ describe("landing example bill", () => {
   });
 
   it("shows friends the same share as the demo and the reminder", () => {
-    const fromDemo = summarizeDraft(demoDraft()).participants.find((p) => p.participantId === "rina");
-    const { participant, total } = demoFriendView("rina");
+    const fromDemo = summarizeDraft(demoDraft()).participants.find((p) => p.participantId === "rika");
+    const { participant, total } = demoFriendView("rika");
     expect(participant.finalTotal).toBe(fromDemo?.finalTotal);
     expect(total).toBe(summarizeDraft(demoDraft()).computedGrandTotal);
     expect(participant.lines.reduce((sum, line) => sum + line.amount, 0)).toBe(participant.itemSubtotal);
@@ -19,7 +19,7 @@ describe("landing example bill", () => {
 
   it("hands out a fresh copy, so the demo's edits never leak into the next visit", () => {
     const first = demoDraft();
-    first.assignments.ayam.push("rina");
+    first.assignments.ayam.push("rika");
     expect(demoDraft().assignments.ayam).toEqual(["kamu"]);
   });
 });

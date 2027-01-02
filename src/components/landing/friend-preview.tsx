@@ -46,7 +46,7 @@ function FakeButton({ children, primary = false }: { children: ReactNode; primar
 }
 
 export function FriendPreview() {
-  const { participant, total } = demoFriendView("rina");
+  const { participant, total } = demoFriendView("rika");
 
   return (
     <div className="grid items-center gap-8 md:grid-cols-2">
